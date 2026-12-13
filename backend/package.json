@@ -1,5 +1,13 @@
 {
   "name": "@connect-device-server/backend",
   "version": "0.0.0",
-  "private": true
+  "private": true,
+  "scripts": {
+    "migrate": "node-pg-migrate up --migrations-dir migrations",
+    "migrate:down": "node-pg-migrate down --migrations-dir migrations"
+  },
+  "dependencies": {
+    "node-pg-migrate": "9.0.1",
+    "pg": "8.20.0"
+  }
 }
