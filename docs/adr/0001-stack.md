@@ -1,6 +1,6 @@
 # ADR-001：Node.js / TypeScript 实施基线
 
-状态：已批准（2026-12-14，PR #5）
+状态：已批准（2026-12-14，PR #5，合并提交 715666b）。关联 #1；依据维护者评论 https://github.com/sumce/connect-device-server/issues/1#issuecomment-7680273156 。
 
 ## 1. 唯一推荐：语言、框架和 MCP
 
