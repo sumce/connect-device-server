@@ -62,7 +62,7 @@ node --version
 npm --version
 node -e "require('node:assert/strict').equal(process.version, 'v24.24.0')"
 node -e "require('node:assert/strict').equal(process.argv[1], '11.21.3')" "$(npm --version)"
-npm install --ignore-scripts --no-fund
+npm ci --ignore-scripts --no-fund
 npm run check:syntax
 npm run validate:contracts
 npx --yes @redocly/cli@2.91.0 lint docs/contracts/openapi.yaml --extends minimal
@@ -70,7 +70,7 @@ npm run test:contracts:negative
 npm audit --audit-level=high
 ```
 
-契约校验应精确输出 `OK 12 valid, 7 invalid, 4 tools`；OpenAPI lint 应退出 0；负向验证在系统临时目录复制契约，故意删除一条正例的必填字段，断言校验进程非零退出并清理副本，不修改仓库样例。当前 `npm install` 生成根锁文件，CI 将其上传为 `package-lock` artifact；维护者审阅并单独提交真实锁文件后，再将本节与 CI 的安装命令同步改为 `npm ci`。
+契约校验应精确输出 `OK 12 valid, 7 invalid, 4 tools`；OpenAPI lint 应退出 0；负向验证在系统临时目录复制契约，故意删除一条正例的必填字段，断言校验进程非零退出并清理副本，不修改仓库样例。根锁文件 `package-lock.json` 已随仓库提交，本节与 CI 均使用 `npm ci`；修改依赖时必须同时提交锁文件变更，否则 CI 会失败。
 
 ## 官方托管与自托管
 
