@@ -1,0 +1,24 @@
+{
+  "name": "connect-device-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.21.3",
+  "engines": {
+    "node": "24.24.0",
+    "npm": "11.21.3"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "check:syntax": "node --check scripts/contracts/check.mjs && node --check scripts/contracts/negative.mjs",
+    "validate:contracts": "node scripts/contracts/check.mjs",
+    "test:contracts:negative": "node scripts/contracts/negative.mjs"
+  },
+  "devDependencies": {
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1"
+  }
+}

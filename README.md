@@ -53,6 +53,25 @@ cd connect-device-server
 
 **待评审**　设备协议细节、容量与可选共享能力。仓库暂未添加许可证。
 
+## 如何本地校验
+
+使用 `.node-version` 固定的 Node.js 24.24.0（随附 npm 11.21.3），在仓库根目录的 Bash（Windows 可使用 WSL）执行与 CI 相同的命令。首次安装需要联网；当前仅有工程骨架，尚无应用构建或业务单测。
+
+```sh
+node --version
+npm --version
+node -e "require('node:assert/strict').equal(process.version, 'v24.24.0')"
+node -e "require('node:assert/strict').equal(process.argv[1], '11.21.3')" "$(npm --version)"
+npm install --ignore-scripts --no-fund
+npm run check:syntax
+npm run validate:contracts
+npx --yes @redocly/cli@2.91.0 lint docs/contracts/openapi.yaml --extends minimal
+npm run test:contracts:negative
+npm audit --audit-level=high
+```
+
+契约校验应精确输出 `OK 12 valid, 7 invalid, 4 tools`；OpenAPI lint 应退出 0；负向验证在系统临时目录复制契约，故意删除一条正例的必填字段，断言校验进程非零退出并清理副本，不修改仓库样例。当前 `npm install` 生成根锁文件，CI 将其上传为 `package-lock` artifact；维护者审阅并单独提交真实锁文件后，再将本节与 CI 的安装命令同步改为 `npm ci`。
+
 ## 官方托管与自托管
 
 计划中的官方入口：https://connect-device.apps.aosa.me 。MCP 接入为 `/mcp`，设备通道为 `/ws/v1/device`。这些 URL 是部署目标，不代表已上线或通过 ChatGPT 审核。自托管通过 PUBLIC_URL 配置自己的 HTTPS 源，不依赖官方托管服务。
