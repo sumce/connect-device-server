@@ -22,16 +22,8 @@ jobs:
           npm --version
           node -e "require('node:assert/strict').equal(process.version, 'v24.24.0')"
           node -e "require('node:assert/strict').equal(process.argv[1], '11.21.3')" "$(npm --version)"
-      # TODO(#2): after the maintainer reviews and commits the real lockfile,
-      # switch this install step to npm ci and update README in the same PR.
-      - name: Install dependencies (bootstrap lockfile)
-        run: npm install --ignore-scripts --no-fund
-      - name: Upload generated lockfile
-        uses: actions/upload-artifact@v4
-        with:
-          name: package-lock
-          path: package-lock.json
-          if-no-files-found: error
+      - name: Install dependencies (locked)
+        run: npm ci --ignore-scripts --no-fund
       - name: Check script syntax (no application code yet)
         run: npm run check:syntax
       - name: Validate contracts
