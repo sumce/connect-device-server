@@ -15,7 +15,9 @@
   "scripts": {
     "check:syntax": "node --check scripts/contracts/check.mjs && node --check scripts/contracts/negative.mjs",
     "validate:contracts": "node scripts/contracts/check.mjs",
-    "test:contracts:negative": "node scripts/contracts/negative.mjs"
+    "test:contracts:negative": "node scripts/contracts/negative.mjs",
+    "migrate": "npm --workspace @connect-device-server/backend run migrate",
+    "assert:schema": "node backend/scripts/assert-schema.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0",

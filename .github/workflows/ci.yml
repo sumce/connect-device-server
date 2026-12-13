@@ -34,3 +34,36 @@ jobs:
         run: npm run test:contracts:negative
       - name: Audit dependencies
         run: npm audit --audit-level=high
+
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.12-bookworm
+        env:
+          POSTGRES_USER: connect
+          POSTGRES_PASSWORD: connect
+          POSTGRES_DB: connect
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://connect:connect@localhost:5432/connect
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-fund
+      - name: Migrate (first run)
+        run: npm run migrate
+      - name: Migrate again (idempotent)
+        run: npm run migrate
+      - name: Assert schema and cascade
+        run: npm run assert:schema
