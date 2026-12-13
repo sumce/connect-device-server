@@ -6,7 +6,7 @@
 
 采用 Node.js 24.24.0 LTS（维护期至 2028-04-30）、TypeScript 5.9.3（strict、ESM / NodeNext）、Express 5.3.0，React 同源静态页面，单实例模块化单体。选择已发布版本作为原型基准，不宣称为永远最新；#2 检查安全更新并记录任何版本调整。统一 JS 工具链便于连接器执行者阅读和修改文本、通过 CI 反馈，不需要两套构建生态。性能优势属于推断而非实测。
 
-MCP 使用官方 TypeScript SDK v2 的 @modelcontextprotocol/server 2.5.0、对应 @modelcontextprotocol/client 2.5.0 用于测试；由 SDK 处理 JSON-RPC 与 Streamable HTTP，不自行编写协议栈。使用 createMcpHandler 的 legacy stateless 模式，分别测试 2025-11-25 的 initialize/通知与 2026-07-28 的 server/discover 逐请求语义；不得把新版当作换日期的旧握手。应用层在 SDK 前检查 Origin/Host、请求大小、HTTP OAuth 挑战，并按冻结契约处理 GET 405、通知 202、错误分层。只公开基础两个工具；扩展开关关闭时不能列出或调用文件工具。原始 Schema 只读，Ajv 验证输入和输出、同时校验跨字段约束；SDK 若无法原样表示封闭 Schema，使用其低层注册能力和独立校验，不能更改契约。
+MCP 使用官方 TypeScript SDK v2 的 @modelcontextprotocol/server 2.5.0、对应 @modelcontextprotocol/client 2.5.0 用于测试；由 SDK 处理 JSON-RPC 与 Streamable HTTP，不自行编写协议栈。具体 HTTP 入口及旧版无状态配置方式待确认（UNVERIFIED）：不预设 createMcpHandler 为 SDK 2.5.0 的可用 API；#2 须检查该版本的 package exports、官方文档及类型声明，并通过真实 ESM import 验证所选入口与配置，再分别测试 2025-11-25 的 initialize/通知与 2026-07-28 的 server/discover 逐请求语义；不得把新版当作换日期的旧握手。应用层在 SDK 前检查 Origin/Host、请求大小、HTTP OAuth 挑战，并按冻结契约处理 GET 405、通知 202、错误分层。只公开基础两个工具；扩展开关关闭时不能列出或调用文件工具。原始 Schema 只读，Ajv 验证输入和输出、同时校验跨字段约束；SDK 若无法原样表示封闭 Schema，使用其低层注册能力和独立校验，不能更改契约。
 
 WSS 采用 ws 8.x，绑定设备身份和 connectionId，限制帧/队列/并发，异步等待与超时；认证、授权、审计均为明确的应用模块。#2 对非框架依赖选择经过安全检查的确切 patch 并锁定，不安装没有实际调用的库。本单没有安装任何依赖。
 
@@ -14,7 +14,7 @@ WSS 采用 ws 8.x，绑定设备身份和 connectionId，限制帧/队列/并发
 
 ## 2. 数据库、迁移和事务
 
-保留关系数据库 PostgreSQL，固定初始版本 17.12（[发布说明](https://www.postgresql.org/docs/release/17.12/)，17 系列有成熟维护窗口）。用 pg 8.x 的 Pool 和 node-pg-migrate 8.x 管理前向迁移，#2 锁定经检查的精确版本，#3 写首版迁移。采用参数化 SQL、显式事务、约束及索引，不引入 ORM，避免隐藏锁和 SQL 语义。UTC timestamptz、UUID、owner_id 复合外键/唯一约束；sessions 可展示 ID 与摘要分离、oauth_codes 与 oauth_tokens 分离、events.request_id 非空；全局唯一及级联约束按逻辑模型与机器契约实现。
+保留关系数据库 PostgreSQL，固定初始版本 17.12（[发布说明](https://www.postgresql.org/docs/release/17.12/)，17 系列有成熟维护窗口）。用 pg 8.x 的 Pool 和 node-pg-migrate 9.x（初始候选 9.0.1；评审提供的 peerDependencies 为 pg >=4.3.0 <9.0.0，与 pg 8.x 兼容，U1 尚待实际核验）管理前向迁移，#2 锁定经检查的精确版本，#3 写首版迁移。采用参数化 SQL、显式事务、约束及索引，不引入 ORM，避免隐藏锁和 SQL 语义。UTC timestamptz、UUID、owner_id 复合外键/唯一约束；sessions 可展示 ID 与摘要分离、oauth_codes 与 oauth_tokens 分离、events.request_id 非空；全局唯一及级联约束按逻辑模型与机器契约实现。
 
 初始 pool max=10（UNVERIFIED 容量假设），使用有限等待与连接/查询超时；事务必须在同一个 checked-out client 内执行，finally 释放；不跨设备网络请求持有事务。常规 READ COMMITTED：用户行锁串行配对及设备上限；注册 first 模式用事务级 advisory lock；码消费用带有效期/未消费谓词的条件更新或 DELETE RETURNING；令牌轮换锁 grant 行并原子消费旧摘要、插入新摘要，复用时撤销并提交后才返回错误；授权撤销与关联变更原子化。统一锁顺序，死锁/序列化失败有限重试（仅可重放的事务）。所有网络返回在提交之后；返回设备结果前再查权限。迁移账号独立于运行账号，迁移锁避免并行执行，不能让两个不同迁移框架同时管理生产库。
 
@@ -22,7 +22,7 @@ WSS 采用 ws 8.x，绑定设备身份和 connectionId，限制帧/队列/并发
 
 ## 3. OAuth 与资源服务器
 
-唯一推荐 OAuth 授权服务器使用成熟 oidc-provider 9.15.1（[发行记录](https://oidc-provider.dev/changelog/)），关闭动态注册、非 MVP grant、默认开发交互及不需要的公开能力；应用提供严格预注册、会话/同意 UI、设备集合绑定及持久 adapter，路由及元数据保持 oauth.md 原文。库负责标准授权码、S256 PKCE、客户端验证、资源指标及标准错误；应用确保 client_secret_post、精确 redirect_uri、resource、iss、state、60 秒授权码、900 秒 access token、30 天绝对 grant 到期、每次刷新轮换及复用整 grant 撤销。资源服务器使用应用级 opaque bearer 摘要查询中间件（不是自行实现 MCP），以数据库当前授权为准，不缓存允许结果、不使用不可即时撤销的 JWT 替代。缺凭据/错误 scope 返回契约的 401/403 挑战；只有在明确启用工具级模式才允许匿名静态发现，执行工具始终认证。
+唯一推荐 OAuth 授权服务器使用成熟 oidc-provider 9.16.1（[发行记录](https://oidc-provider.dev/changelog/)），关闭动态注册、非 MVP grant、默认开发交互及不需要的公开能力；应用提供严格预注册、会话/同意 UI、设备集合绑定及持久 adapter，路由及元数据保持 oauth.md 原文。库负责标准授权码、S256 PKCE、客户端验证、资源指标及标准错误；应用确保 client_secret_post、精确 redirect_uri、resource、iss、state、60 秒授权码、900 秒 access token、30 天绝对 grant 到期、每次刷新轮换及复用整 grant 撤销。资源服务器使用应用级 opaque bearer 摘要查询中间件（不是自行实现 MCP），以数据库当前授权为准，不缓存允许结果、不使用不可即时撤销的 JWT 替代。缺凭据/错误 scope 返回契约的 401/403 挑战；只有在明确启用工具级模式才允许匿名静态发现，执行工具始终认证。
 
 关键风险（UNVERIFIED）：provider 默认的 OIDC session、额外端点、交互重定向、adapter token 存储、consume/轮换事务边界可能无法满足本项目一次性 React consent、只存摘要、原子消费/复用撤销及固定授权期限；不能直接启用默认内存 adapter、接受明文 token 持久化、让 OIDC 默认 scope/额外字段改变冻结接口。原型须检查真实持久化 adapter 和端点输出，验证并发刷新、重放和撤销；仅靠库的合规声明不能证明。若公开扩展点无法在一个数据库事务内实现要求，停止实现并提交具体失败证据给维护者。备选为有独立安全评审的精简 OAuth 授权码适配实现（仍利用成熟密码学与协议校验工具），或退回 Java/Spring Authorization Server 并重审架构；不通过替换契约、弱化验证或自行决定换栈规避。
 
@@ -43,12 +43,13 @@ node --version
 npm --version
 npm view express@5.3.0 version
 npm view typescript@5.9.3 version
-npm view @modelcontextprotocol/server@2.5.0 version engines peerDependencies
+npm view @modelcontextprotocol/server@2.5.0 version engines peerDependencies exports
 npm view @modelcontextprotocol/client@2.5.0 version engines
-npm view oidc-provider@9.15.1 version engines
+npm view oidc-provider@9.16.1 version engines
 npm view pg@8 version
-npm view node-pg-migrate@8 version engines
+npm view node-pg-migrate@9.0.1 version engines peerDependencies
 npm ci
+node --input-type=module -e 'import * as sdk from "@modelcontextprotocol/server"; console.log(Object.keys(sdk).sort()); console.log("createMcpHandler:", typeof sdk.createMcpHandler)'
 npm run build
 npm test
 npm run validate:contracts
@@ -56,7 +57,7 @@ npx --yes @redocly/cli@2.91.0 lint docs/contracts/openapi.yaml --extends minimal
 npm audit --omit=dev
 ```
 
-期望：版本与锁文件一致；无编译错误、测试全绿，契约校验精确输出 OK 12 valid, 7 invalid, 4 tools；Redocly 退出 0；无未处置高危/严重漏洞。CI 另用临时副本破坏一个正例、确认校验退出非零，不提交改坏样例。记录冷缓存和热缓存各 5 次 npm ci/build/test 的 /usr/bin/time -v 输出和 GitHub Actions job duration；对 Java 比较组使用同一 runner、同等功能的 Maven Wrapper clean verify（冷缓存/热缓存分别测），记录中位数与范围，不能先声称 Node 更快。
+期望：版本与锁文件一致，node-pg-migrate 9.0.1 的 pg peer 范围包含所锁 pg 8.x；MCP 真实 import 在声明 SDK 依赖的 workspace 中执行（必要时切换至 backend/），输出实际导出及候选 API 类型。只有实际导出和类型声明支持所选 HTTP 入口，且最小无状态原型通过 U2 双协议测试，才可采用该入口；若 createMcpHandler 不存在，不宣称支持，改用经过同样验证的官方入口，若无符合契约的入口则提交维护者裁决。无编译错误、测试全绿，契约校验精确输出 OK 12 valid, 7 invalid, 4 tools；Redocly 退出 0；无未处置高危/严重漏洞。CI 另用临时副本破坏一个正例、确认校验退出非零，不提交改坏样例。记录冷缓存和热缓存各 5 次 npm ci/build/test 的 /usr/bin/time -v 输出和 GitHub Actions job duration；对 Java 比较组使用同一 runner、同等功能的 Maven Wrapper clean verify（冷缓存/热缓存分别测），记录中位数与范围，不能先声称 Node 更快。
 
 ### U2 — 数据库、OAuth、MCP 与安全（UNVERIFIED）
 
