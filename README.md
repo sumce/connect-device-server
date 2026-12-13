@@ -49,7 +49,9 @@ cd connect-device-server
 
 **已确认**　React 管理台、用户注册与登录、面向公众开放注册、通过 MCP 连接 ChatGPT 和 Windows、Linux、macOS 客户端、Docker Compose 部署。计划使用 `https://connect-device.apps.aosa.me` 作为官方托管入口；自托管仍可配置自己的域名。
 
-**待评审**　Java 与 Spring Boot、数据库、设备协议细节及可选共享能力。决策依据见[选型记录](docs/ARCHITECTURE.md)。仓库暂未添加许可证。
+**已决定方向、待批准实施基线**　维护者已指定 Node.js / TypeScript。推荐 Express、PostgreSQL、npm 与官方 MCP TypeScript SDK，详见 [ADR-001](docs/adr/0001-stack.md)。具体版本与互操作尚未验证；维护者批准 ADR 前不启动 #2、#3、#4。
+
+**待评审**　设备协议细节、容量与可选共享能力。仓库暂未添加许可证。
 
 ## 官方托管与自托管
 

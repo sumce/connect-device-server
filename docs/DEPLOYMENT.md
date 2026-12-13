@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [架构决策](ARCHITECTURE.md) · [安全说明](../SECURITY.md) · [发布验收](TESTING.md)
 
-> **当前没有可启动的 Compose 项目。** 本页定义目标配置和发布时要验证的操作。`compose.yaml`、镜像、迁移及反向代理配置均待实现。数据库部分以 PostgreSQL 提案为例。
+> **当前没有可启动的 Compose 项目。** 本页定义目标配置和发布时要验证的操作。`compose.yaml`、镜像、迁移及反向代理配置均待实现。数据库目标为 [ADR-001](adr/0001-stack.md) 推荐的 PostgreSQL 17.12 与 pg / node-pg-migrate，仍待维护者批准。应用使用 Node.js 24.24.0 的 Debian slim 镜像，数据库使用 PostgreSQL 17.12 Debian 镜像；交付时固定镜像摘要。
 
 ## 拓扑与入口
 
@@ -32,11 +32,12 @@
 | `OAUTH_CLIENT_SECRET_FILE` | `/run/secrets/oauth_client_secret` | 仅授权服务可读，生产环境无默认密钥 |
 | `OAUTH_REDIRECT_URI` | 从 ChatGPT 管理界面复制 | 精确匹配回调，每个环境单独配置 |
 | `PAIRING_HMAC_KEY_FILE` | `/run/secrets/pairing_hmac_key` | 配对码摘要专用随机密钥，独立保管。轮换时作废所有活动配对码 |
-| `DB_HOST`、`DB_NAME`、`DB_USER` | `db`、`connect`、`connect_app` | 内部服务名、独立数据库和应用账号 |
-| `DB_PASSWORD_FILE` | `/run/secrets/db_password` | 由应用读取，数据库容器按所用镜像要求单独配置 |
+| `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER` | `db`、`5432`、`connect`、`connect_app` | pg Pool 使用结构化配置；端口须为有效整数，数据库仅内部可见 |
+| `DB_PASSWORD_FILE` | `/run/secrets/db_password` | Node 应用从文件读取，不在 URL、命令行或日志中暴露密码；数据库容器使用独立初始化凭据 |
+| `DB_POOL_MAX` | `10` | ADR 初始连接池上限建议，正整数；待容量测试，不代表已实现配置 |
 | `AUDIT_RETENTION_DAYS` | `30` | 到期清理操作记录，备份另设保留期 |
 
-建议通过 [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/) 按服务挂载密钥文件，并验证非特权运行用户可读。数据库应配置健康检查，应用等待数据库就绪后执行迁移，成功后才报告可用。参见 [Docker 的启动顺序说明](https://docs.docker.com/compose/how-tos/startup-order/)。
+建议通过 [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/) 按服务挂载密钥文件，并验证非特权运行用户可读。数据库配置 pg_isready 健康检查；Compose 等待 db healthy 后运行一次性 migrate 服务，迁移成功（service_completed_successfully）才启动非特权 app。迁移账号与应用账号分离，迁移失败时应用不得就绪。应用就绪探针还须实际执行数据库查询。初始应用/数据库内存上限建议各 512 MiB（UNVERIFIED），镜像大小及启动耗时未测，测量方法见 ADR。参见 [Docker 的启动顺序说明](https://docs.docker.com/compose/how-tos/startup-order/)。
 
 ## 首次上线演练
 
