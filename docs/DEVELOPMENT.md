@@ -92,17 +92,22 @@ node "$HOME\connect-check\check.cjs"
 
 ## 4. 仓库组织建议
 
-当前根目录有 README、安全说明和 `docs/`。以下是待评审的源码布局。
+当前根目录有 README、安全说明和 `docs/`。维护者已指定 Node/TS；以下为 [ADR-001](adr/0001-stack.md) 待批准的目标布局，#2 才建立工程。
 
 ```text
-backend/            服务端，按账号、设备、授权、网关、MCP、审计划分模块
+backend/            TypeScript / Express，src/ 按账号、设备、授权、网关、MCP、审计划分模块
+backend/migrations/ PostgreSQL 版本化 SQL 迁移
 frontend/           React 页面、API 适配层、组件和测试
+scripts/            契约校验与可复现验证脚本
+package.json        npm workspaces 与统一命令入口
+package-lock.json   根目录唯一 npm 锁文件
+.github/workflows/  CI 构建、测试与契约门禁
 deploy/             反向代理和运维配置示例
-docs/contracts/     接口格式、协议说明和跨端样例
+docs/contracts/     冻结接口格式、协议说明和跨端样例
 compose.yaml        自托管入口
 ```
 
-桌面客户端可独立维护，并固定引用服务端仓库的契约提交。正式选型后应提交构建工具版本与锁文件。Java 方案可用 Maven Wrapper 和 Spring BOM，React 方案可用 TypeScript 与 Vite。框架升级必须重新跑授权和协议互操作测试。
+桌面客户端可独立维护，并固定引用服务端仓库的契约提交。#2 固定 Node 与 npm 版本、直接依赖精确版本及根 package-lock.json，使用 npm ci、tsc、node:test 与 Vite（前端具体版本另评审）。框架升级必须重新跑授权和协议互操作测试。ADR 的验证命令是未来 CI 约定，当前未提供对应脚本。
 
 ## 5. 提交变更
 

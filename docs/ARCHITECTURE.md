@@ -8,12 +8,12 @@
 | --- | --- | --- |
 | 管理界面 | 已确认 | React。TypeScript、Vite、组件库和状态管理工具另选 |
 | 运行环境 | 已确认 | Docker Compose。部署者应能在同一台主机上启动所有必要依赖 |
-| 后端 | 提案 | Java 25 LTS、Spring Boot 4.x、Spring Security、Spring AI MCP、Maven。优先验证 OAuth 与 MCP 兼容性、容器内存和冷启动 |
-| 数据 | 提案 | PostgreSQL 保存关系与审计，Flyway 管迁移。持久层框架待选 |
+| 后端 | 方向已决定，ADR 待批准 | Node.js 24.24.0 LTS、TypeScript 5.9.3、Express 5.3.0、官方 MCP TypeScript SDK v2、npm。OAuth 组件适配、双协议及容量需验证 |
+| 数据 | ADR 待批准 | PostgreSQL 17.12、pg 连接池、node-pg-migrate；显式 SQL 与事务约束，保留关系和审计语义 |
 | 设备通道 | 提案 | 每台电脑主动建立一条 WSS 连接，服务端根据设备 ID 路由请求 |
 | 拓扑 | 提案 | 单实例模块化单体。第一版无需外部消息队列或 Redis，后续按容量测试决定 |
 
-若采用 Java，先用 [Java LTS 路线图](https://www.oracle.com/java/technologies/java-se-support-roadmap.html)、[Spring Boot 要求](https://docs.spring.io/spring-boot/system-requirements.html)和 [Spring AI 兼容说明](https://docs.spring.io/spring-ai/reference/getting-started.html)选定可组合的版本，锁定后再建立工程。优先验证 [MCP Server Starter](https://docs.spring.io/spring-ai/reference/api/mcp/mcp-server-boot-starter-docs.html) 的无状态 HTTP 模式，并显式加入安全过滤链。[Spring Security 授权服务器](https://docs.spring.io/spring-security/reference/servlet/oauth2/authorization-server/core-model-components.html)承担客户端与授权管理，仍需实现本项目的设备选择及资源绑定规则。
+维护者已决定 Node/TS 方向；版本、OAuth 组件及数据工具的唯一推荐见 [ADR-001](adr/0001-stack.md)。本记录仍待维护者批准，#2、#3、#4 在批准并关闭 #1 前不得开工。
 
 ## 请求如何到达一台电脑
 
@@ -78,4 +78,4 @@ sequenceDiagram
 
 ### 技术基线的确定
 
-Java 25、Spring Boot 4.x、Spring Security、PostgreSQL、Flyway、Maven 仍是后端提案。先用 Spring BOM、Maven Wrapper 锁定可共同工作的确切版本，验证 Spring AI 与底层 MCP Java SDK 的双协议能力；若 Spring AI 尚不能满足目标，优先评估官方 Java SDK 的适配方式，而不是自行实现协议。参考 [MCP Java SDK](https://java.sdk.modelcontextprotocol.io/2.2.0/overview/)；该 SDK 的支持不代表所选 Spring 集成已经验证。锁版本、最小互操作原型和容量测试结果必须进入仓库。
+按 [ADR-001](adr/0001-stack.md) 固定 Node、npm、依赖和镜像摘要，先验证官方 TypeScript SDK 的旧版与新版无状态 HTTP、OAuth 原子兑换/撤销与契约兼容。SDK 支持声明不代表本项目已通过互操作；失败时停止发布并请维护者裁决，不修改冻结契约。
