@@ -1,0 +1,52 @@
+# Connect Device Server
+
+让 ChatGPT 通过 MCP 连接你授权的电脑。你在 Web 管理台配对设备、选择权限，电脑客户端主动连接自托管服务。你可以随时撤销授权。
+
+> **当前阶段 · 设计评审**　仓库首版提供开发手册、接口契约和联调样例。应用、客户端安装包和 Compose 编排尚未发布。当前可离线校验契约，尚不能启动服务或连接真实电脑。
+
+[产品范围](docs/PRODUCT.md) · [开发手册](docs/DEVELOPMENT.md) · [接口契约](docs/contracts/README.md) · [部署设计](docs/DEPLOYMENT.md) · [验收清单](docs/TESTING.md)
+
+## 从一次提问看连接流程
+
+> “帮我看看书房电脑还剩多少可用内存。”
+
+1. 在 Web 管理台注册并登录，生成一次性配对码。在电脑客户端核对服务地址并输入配对码。
+2. 客户端建立出站加密连接。管理台显示“书房电脑”在线，电脑无需对公网开放入站端口。
+3. 在 ChatGPT 添加自己的 MCP 服务，登录后只勾选这台电脑和查看状态的权限。
+4. ChatGPT 用 `list_devices` 确认目标，再用 `get_device_status` 查询实时数据。电脑离线时返回离线提示，服务端不会用旧数据冒充实时结果。
+
+```mermaid
+flowchart LR
+    User["设备所有者"] --> Web["React 管理台"]
+    Web -->|HTTPS| Server["Connect Device Server"]
+    ChatGPT["ChatGPT"] -->|MCP / HTTPS| Server
+    Agent["电脑客户端"] -->|主动建立 WSS| Server
+    Server -->|通过已有连接下发请求| Agent
+    Server --> DB[("账号、设备、授权、审计")]
+```
+
+每次调用都受账号归属、OAuth 授权和客户端本地权限约束。基础方案只查询设备状态。可选的文本共享需要额外授权，默认关闭。服务端会处理转发中的结果，接入前请阅读[数据边界](SECURITY.md)。
+
+## 现在可以做什么
+
+| 我负责 | 从这里开始 | 可交付的结果 |
+| --- | --- | --- |
+| 产品与交互 | [场景与验收条件](docs/PRODUCT.md) | 评审注册、配对、授权和撤销流程 |
+| React 前端 | [OpenAPI 3.1](docs/contracts/openapi.yaml) | 导入 API 工具，用示例模拟登录、设备列表和错误状态 |
+| 后端 | [架构与数据模型](docs/ARCHITECTURE.md) · [开发手册](docs/DEVELOPMENT.md) | 拆分模块，确定数据约束和事务边界 |
+| 客户端 | [设备协议](docs/contracts/device.md) · [JSON Schema](docs/contracts/device.schema.json) | 用[消息样例](docs/contracts/examples/device.json)验证编解码 |
+| MCP 集成 | [授权流程](docs/contracts/oauth.md) · [工具契约](docs/contracts/mcp.md) | 对照[工具清单](docs/contracts/mcp-tools.json)核对输入、输出和权限 |
+| 维护与发布 | [Compose 部署设计](docs/DEPLOYMENT.md) · [安全约定](SECURITY.md) | 评审环境配置、恢复流程和发布条件 |
+
+## 参与开发
+
+```sh
+git clone https://github.com/sumce/connect-device-server.git
+cd connect-device-server
+```
+
+按[开发手册](docs/DEVELOPMENT.md)校验契约。接口变更请一并更新示例、兼容性说明和验收场景。公开讨论请使用虚构的设备和账号信息。
+
+**已确认**　React 管理台、用户注册与登录、服务端连接 ChatGPT 和电脑客户端、Docker Compose 部署。
+
+**待评审**　Java 与 Spring Boot、数据库、设备协议细节及可选共享能力。决策依据见[选型记录](docs/ARCHITECTURE.md)。仓库暂未添加许可证。

@@ -1,0 +1,64 @@
+[
+  {
+    "type": "hello",
+    "version": 2,
+    "clientVersion": "0.1.0",
+    "fileSharing": true
+  },
+  {
+    "type": "request",
+    "requestId": "40000000-0000-4000-8000-000000000001",
+    "tool": "get_device_status",
+    "arguments": {
+      "deviceId": "10000000-0000-4000-8000-000000000001"
+    },
+    "timeoutMs": 10000
+  },
+  {
+    "type": "request",
+    "requestId": "40000000-0000-4000-8000-000000000003",
+    "tool": "read_shared_file",
+    "arguments": {
+      "fileName": "notes.txt"
+    },
+    "timeoutMs": 10000
+  },
+  {
+    "type": "result",
+    "requestId": "40000000-0000-4000-8000-000000000001",
+    "tool": "get_device_status",
+    "result": {
+      "platform": "windows",
+      "arch": "x64",
+      "logicalCpus": 8,
+      "totalMemoryMiB": 16384,
+      "freeMemoryMiB": -1,
+      "uptimeSeconds": 7200
+    }
+  },
+  {
+    "type": "request",
+    "requestId": "40000000-0000-4000-8000-000000000002",
+    "tool": "list_devices",
+    "arguments": {},
+    "timeoutMs": 10000
+  },
+  {
+    "type": "request",
+    "requestId": "40000000-0000-4000-8000-000000000003",
+    "tool": "read_shared_file",
+    "arguments": {
+      "fileId": "60000000-0000-4000-8000-000000000001"
+    },
+    "timeoutMs": 15000
+  },
+  {
+    "type": "result",
+    "requestId": "40000000-0000-4000-8000-000000000003",
+    "tool": "read_shared_file",
+    "result": {
+      "text": "整理文档\n"
+    },
+    "error": "LOCAL_DENIED"
+  }
+]

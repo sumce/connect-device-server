@@ -1,0 +1,1405 @@
+openapi: 3.1.1
+info:
+  title: Connect Device · Web 与配对 API
+  version: 1.0.0-draft.1
+  description: 评审草案。所有路径相对于同源站点。含 Cookie 的写请求及浏览器注册、登录和恢复请求必须通过 Origin 和 X-Connect-Device 校验。MCP、OAuth 标准端点和
+    WebSocket 帧另见同目录协议文档。
+servers:
+  - url: /
+tags:
+  - name: 系统
+    description: 系统操作
+  - name: 账号
+    description: 账号操作
+  - name: 会话
+    description: 会话操作
+  - name: 配对
+    description: 配对操作
+  - name: 设备
+    description: 设备操作
+  - name: 授权
+    description: 授权操作
+  - name: 审计
+    description: 审计操作
+security:
+  - webSession: []
+paths:
+  /health/ready:
+    get:
+      tags:
+        - 系统
+      summary: 检查服务与存储是否就绪
+      operationId: readiness
+      security: []
+      responses:
+        '200':
+          description: 应用和存储均已就绪
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: up
+        '403':
+          description: 仅允许内部探针访问，公网入口拒绝此路径
+        '503':
+          description: 尚未就绪
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+              example:
+                status: down
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/config:
+    get:
+      tags:
+        - 系统
+      summary: 获取公开配置
+      operationId: getConfig
+      security: []
+      responses:
+        '200':
+          description: 当前公开配置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Config'
+              example:
+                registrationOpen: true
+                mcpUrl: https://connect.example.com/mcp
+                fileSharingEnabled: false
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/auth/register:
+    post:
+      tags:
+        - 账号
+      summary: 注册账号
+      operationId: register
+      description: 成功后展示恢复码，需单独登录。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+            example:
+              username: demo_user
+              password: Demo only 8675309!
+      responses:
+        '201':
+          description: 注册账号成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - user
+                  - recoveryCode
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  recoveryCode:
+                    $ref: '#/components/schemas/RecoveryCode'
+              example:
+                user:
+                  id: 90000000-0000-4000-8000-000000000001
+                  username: demo_user
+                  createdAt: 2026-12-14T08:00:00Z
+                recoveryCode: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXA
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/RegisterDenied'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/auth/login:
+    post:
+      tags:
+        - 账号
+      summary: 登录
+      operationId: login
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+            example:
+              username: demo_user
+              password: Demo only 8675309!
+      responses:
+        '200':
+          description: 登录成功
+          headers:
+            Set-Cookie:
+              description: 创建新的 Web 会话 Cookie
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 90000000-0000-4000-8000-000000000001
+                username: demo_user
+                createdAt: 2026-12-14T08:00:00Z
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/LoginDenied'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/auth/logout:
+    post:
+      tags:
+        - 账号
+      summary: 退出当前会话
+      operationId: logout
+      description: 清除当前 Cookie 并撤销对应会话，重复调用仍返回 204。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+      responses:
+        '204':
+          description: 退出当前会话成功
+          headers:
+            Set-Cookie:
+              description: 清除当前 Web 会话 Cookie
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/auth/recover:
+    post:
+      tags:
+        - 账号
+      summary: 用一次性恢复码重设密码
+      operationId: recover
+      description: 撤销所有会话、配对码和 OAuth 授权，返回新恢复码。
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Recover'
+            example:
+              username: demo_user
+              recoveryCode: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXA
+              newPassword: 'New demo password #21'
+      responses:
+        '200':
+          description: 用一次性恢复码重设密码成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewRecovery'
+              example:
+                recoveryCode: YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYA
+          headers:
+            Set-Cookie:
+              description: 清除当前 Web 会话 Cookie
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/InvalidRecovery'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/me:
+    get:
+      tags:
+        - 账号
+      summary: 查询个人资料
+      operationId: getMe
+      responses:
+        '200':
+          description: 查询个人资料成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 90000000-0000-4000-8000-000000000001
+                username: demo_user
+                createdAt: 2026-12-14T08:00:00Z
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/me/password:
+    post:
+      tags:
+        - 账号
+      summary: 修改密码并轮换恢复码
+      operationId: changePassword
+      description: 撤销所有会话、配对码和 OAuth 授权，需重新登录。
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePassword'
+            example:
+              currentPassword: Demo only 8675309!
+              newPassword: 'New demo password #21'
+      responses:
+        '200':
+          description: 修改密码并轮换恢复码成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NewRecovery'
+              example:
+                recoveryCode: YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYA
+          headers:
+            Set-Cookie:
+              description: 清除当前 Web 会话 Cookie
+              schema:
+                type: string
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/sessions:
+    get:
+      tags:
+        - 会话
+      summary: 查询活动会话
+      operationId: listSessions
+      responses:
+        '200':
+          description: 查询活动会话成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Session'
+              example:
+                items:
+                  - id: 30000000-0000-4000-8000-000000000001
+                    current: true
+                    createdAt: 2026-12-14T08:00:00Z
+                    expiresAt: 2026-12-21T08:00:00Z
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/sessions/{sessionId}:
+    delete:
+      tags:
+        - 会话
+      summary: 退出指定会话
+      operationId: revokeSession
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: 退出指定会话成功
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/pairings:
+    post:
+      tags:
+        - 配对
+      summary: 生成一次性配对码
+      operationId: createPairing
+      description: 同一用户同时仅一个有效码，有效期 300 秒。重新生成使前一个失效。
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+      responses:
+        '201':
+          description: 生成一次性配对码成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pairing'
+              example:
+                code: K7TVM2QN6R
+                expiresAt: 2026-12-14T08:05:00Z
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/DeviceLimit'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/pairings/current:
+    delete:
+      tags:
+        - 配对
+      summary: 取消当前配对码
+      operationId: cancelPairing
+      description: 即使没有活动码也返回 204。
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+      responses:
+        '204':
+          description: 取消当前配对码成功
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/pairings/redeem:
+    post:
+      tags:
+        - 配对
+      summary: 客户端兑换设备凭据
+      operationId: redeemPairing
+      description: 仅限本机客户端。验证一次性码，不接受 Web 会话。令牌仅返回一次。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RedeemPairing'
+            example:
+              code: K7TVM2QN6R
+              name: 书房电脑
+              platform: windows
+      responses:
+        '201':
+          description: 客户端兑换设备凭据成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceCredentials'
+              example:
+                deviceId: 10000000-0000-4000-8000-000000000001
+                deviceToken: ZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZZA
+                websocketUrl: wss://connect.example.com/ws/v1/device
+        '400':
+          $ref: '#/components/responses/InvalidPairing'
+        '409':
+          $ref: '#/components/responses/DeviceLimit'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/devices:
+    get:
+      tags:
+        - 设备
+      summary: 列出本人的设备
+      operationId: listDevices
+      responses:
+        '200':
+          description: 列出本人的设备成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Device'
+              example:
+                items:
+                  - id: 10000000-0000-4000-8000-000000000001
+                    name: 书房电脑
+                    platform: windows
+                    online: true
+                    lastSeenAt: 2026-12-14T08:00:00Z
+                    fileSharing: false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/devices/{deviceId}:
+    get:
+      tags:
+        - 设备
+      summary: 查询设备详情
+      operationId: getDevice
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 查询设备详情成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              example:
+                id: 10000000-0000-4000-8000-000000000001
+                name: 书房电脑
+                platform: windows
+                online: true
+                lastSeenAt: 2026-12-14T08:00:00Z
+                fileSharing: false
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+    patch:
+      tags:
+        - 设备
+      summary: 修改设备显示名称
+      operationId: renameDevice
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenameDevice'
+            example:
+              name: 书房台式机
+      responses:
+        '200':
+          description: 修改设备显示名称成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+              example:
+                id: 10000000-0000-4000-8000-000000000001
+                name: 书房台式机
+                platform: windows
+                online: true
+                lastSeenAt: 2026-12-14T08:00:00Z
+                fileSharing: false
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+    delete:
+      tags:
+        - 设备
+      summary: 解绑设备并断开连接
+      operationId: unpairDevice
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: 解绑设备并断开连接成功
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/consents/{flowId}:
+    get:
+      tags:
+        - 授权
+      summary: 获取待确认的授权请求
+      operationId: getConsent
+      parameters:
+        - name: flowId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 获取待确认的授权请求成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Consent'
+              example:
+                clientName: ChatGPT
+                redirectOrigin: https://chatgpt.com
+                requestedScopes:
+                  - devices:read
+                expiresAt: 2026-12-14T08:05:00Z
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+    post:
+      tags:
+        - 授权
+      summary: 确认或拒绝本次授权
+      operationId: decideConsent
+      description: 设备必须属于当前用户，权限不能超过请求范围。拒绝时仅传 decision=deny。
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+        - name: flowId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+            example:
+              decision: allow
+              scopes:
+                - devices:read
+              deviceIds:
+                - 10000000-0000-4000-8000-000000000001
+      responses:
+        '200':
+          description: 确认或拒绝本次授权成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Redirect'
+              example:
+                redirectTo: https://chatgpt.com/connector_platform_oauth_redirect?code=example&state=demo&iss=https%3A%2F%2Fconnect.example.com
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '410':
+          $ref: '#/components/responses/Gone'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/grants:
+    get:
+      tags:
+        - 授权
+      summary: 列出有效授权
+      operationId: listGrants
+      responses:
+        '200':
+          description: 列出有效授权成功
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - items
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Grant'
+              example:
+                items:
+                  - id: 20000000-0000-4000-8000-000000000001
+                    clientName: ChatGPT
+                    deviceIds:
+                      - 10000000-0000-4000-8000-000000000001
+                    scopes:
+                      - devices:read
+                    createdAt: 2026-12-14T08:00:00Z
+                    expiresAt: 2027-01-13T08:00:00Z
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/grants/{grantId}:
+    delete:
+      tags:
+        - 授权
+      summary: 撤销指定授权与关联令牌
+      operationId: revokeGrant
+      parameters:
+        - $ref: '#/components/parameters/WebWrite'
+        - name: grantId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: 撤销指定授权与关联令牌成功
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+  /api/v1/events:
+    get:
+      tags:
+        - 审计
+      summary: 按时间倒序查询本人操作记录
+      operationId: listEvents
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - in: query
+          name: cursor
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 512
+          description: 从上一页 nextCursor 原样传入，首屏省略。
+      responses:
+        '200':
+          description: 按时间倒序查询本人操作记录成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventPage'
+              example:
+                items:
+                  - id: 70000000-0000-4000-8000-000000000001
+                    at: 2026-12-14T08:00:00Z
+                    action: get_device_status
+                    deviceId: 10000000-0000-4000-8000-000000000001
+                    outcome: ok
+                    requestId: 40000000-0000-4000-8000-000000000001
+                nextCursor: null
+        '400':
+          $ref: '#/components/responses/Invalid'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/Limited'
+        default:
+          $ref: '#/components/responses/Failure'
+components:
+  securitySchemes:
+    webSession:
+      type: apiKey
+      in: cookie
+      name: __Host-cd_session
+      description: Secure、HttpOnly、SameSite=Lax、Path=/，有效期 7 天。
+  parameters:
+    WebWrite:
+      name: X-Connect-Device
+      in: header
+      required: true
+      schema:
+        type: string
+        const: '1'
+      description: 浏览器写操作还须带匹配 PUBLIC_URL 的 Origin。
+  responses:
+    Invalid:
+      description: 请求参数格式有误。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: INVALID_INPUT
+            message: 请求参数格式有误。
+            requestId: 40000000-0000-4000-8000-000000000001
+    Unauthorized:
+      description: 登录已过期，请重新登录。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: SESSION_REQUIRED
+            message: 登录已过期，请重新登录。
+            requestId: 40000000-0000-4000-8000-000000000001
+    Forbidden:
+      description: 请求来源不受信任或缺少必要的请求头。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: ORIGIN_REJECTED
+            message: 请求来源不受信任或缺少必要的请求头。
+            requestId: 40000000-0000-4000-8000-000000000001
+    NotFound:
+      description: 资源不存在或对当前用户不可见
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: NOT_FOUND
+            message: 资源不存在或对当前用户不可见
+            requestId: 40000000-0000-4000-8000-000000000001
+    Conflict:
+      description: 该用户名已注册。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: NAME_TAKEN
+            message: 该用户名已注册。
+            requestId: 40000000-0000-4000-8000-000000000001
+    Gone:
+      description: 授权事务已过期或已使用
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: CONSENT_EXPIRED
+            message: 授权事务已过期或已使用
+            requestId: 40000000-0000-4000-8000-000000000001
+    Limited:
+      description: 操作过于频繁
+      headers:
+        Retry-After:
+          description: 等待秒数
+          schema:
+            type: integer
+            minimum: 1
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: RATE_LIMITED
+            message: 操作过于频繁
+            requestId: 40000000-0000-4000-8000-000000000001
+    Failure:
+      description: 服务内部错误或暂不可用
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: INTERNAL_ERROR
+            message: 服务内部错误或暂不可用
+            requestId: 40000000-0000-4000-8000-000000000001
+    LoginDenied:
+      description: 用户名或密码有误。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: INVALID_CREDENTIALS
+            message: 用户名或密码有误。
+            requestId: 40000000-0000-4000-8000-000000000001
+    InvalidPairing:
+      description: 配对码无效或请求参数格式错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: PAIRING_INVALID
+            message: 配对码无效或已过期，请重新生成。
+            requestId: 40000000-0000-4000-8000-000000000001
+    InvalidRecovery:
+      description: 账号恢复失败或请求参数格式错误
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: RECOVERY_INVALID
+            message: 无法恢复账号，请检查用户名和恢复码。
+            requestId: 40000000-0000-4000-8000-000000000001
+    DeviceLimit:
+      description: 已达到设备上限。
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: LIMIT_REACHED
+            message: 已达到设备上限。
+            requestId: 40000000-0000-4000-8000-000000000001
+    RegisterDenied:
+      description: 注册已关闭或请求来源不受信任
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            code: REGISTRATION_CLOSED
+            message: 注册已关闭。
+            requestId: 40000000-0000-4000-8000-000000000001
+  schemas:
+    Username:
+      type: string
+      minLength: 3
+      maxLength: 32
+      pattern: ^[A-Za-z0-9_][A-Za-z0-9_.-]{2,31}$
+      description: 按 ASCII 小写判断唯一性，保留输入大小写用于展示。
+    Password:
+      type: string
+      minLength: 15
+      maxLength: 128
+      format: password
+      writeOnly: true
+      description: 按 Unicode 码点计数，保留前后空格，不截断。
+    Credentials:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - password
+      properties:
+        username:
+          $ref: '#/components/schemas/Username'
+        password:
+          $ref: '#/components/schemas/Password'
+    User:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - username
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          $ref: '#/components/schemas/Username'
+        createdAt:
+          type: string
+          format: date-time
+    RecoveryCode:
+      type: string
+      minLength: 43
+      maxLength: 43
+      pattern: ^[A-Za-z0-9_-]{43}$
+      description: 示例均为虚构值。真实值仅在创建或轮换时展示一次。
+    NewRecovery:
+      type: object
+      additionalProperties: false
+      required:
+        - recoveryCode
+      properties:
+        recoveryCode:
+          $ref: '#/components/schemas/RecoveryCode'
+    ChangePassword:
+      type: object
+      additionalProperties: false
+      required:
+        - currentPassword
+        - newPassword
+      properties:
+        currentPassword:
+          $ref: '#/components/schemas/Password'
+        newPassword:
+          $ref: '#/components/schemas/Password'
+    Recover:
+      type: object
+      additionalProperties: false
+      required:
+        - username
+        - recoveryCode
+        - newPassword
+      properties:
+        username:
+          $ref: '#/components/schemas/Username'
+        recoveryCode:
+          $ref: '#/components/schemas/RecoveryCode'
+        newPassword:
+          $ref: '#/components/schemas/Password'
+    Session:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - current
+        - createdAt
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        current:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+    Config:
+      type: object
+      additionalProperties: false
+      required:
+        - registrationOpen
+        - mcpUrl
+        - fileSharingEnabled
+      properties:
+        registrationOpen:
+          type: boolean
+        mcpUrl:
+          type: string
+          format: uri
+        fileSharingEnabled:
+          type: boolean
+    PairingCode:
+      type: string
+      pattern: ^[A-HJ-NP-Z2-9]{10}$
+      description: 一次性大写码，去除展示分隔符后传输。
+    Pairing:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - expiresAt
+      properties:
+        code:
+          $ref: '#/components/schemas/PairingCode'
+        expiresAt:
+          type: string
+          format: date-time
+    RedeemPairing:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - name
+        - platform
+      properties:
+        code:
+          $ref: '#/components/schemas/PairingCode'
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^(?!\s)(?!.*\s$)[^\u0000-\u001f\u007f]+$
+        platform:
+          type: string
+          enum:
+            - windows
+            - macos
+            - linux
+            - other
+    DeviceCredentials:
+      type: object
+      additionalProperties: false
+      required:
+        - deviceId
+        - deviceToken
+        - websocketUrl
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        deviceToken:
+          type: string
+          minLength: 43
+          maxLength: 43
+          pattern: ^[A-Za-z0-9_-]{43}$
+        websocketUrl:
+          type: string
+          format: uri
+          pattern: ^wss://
+    Device:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - name
+        - platform
+        - online
+        - lastSeenAt
+        - fileSharing
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^(?!\s)(?!.*\s$)[^\u0000-\u001f\u007f]+$
+        platform:
+          type: string
+          enum:
+            - windows
+            - macos
+            - linux
+            - other
+        online:
+          type: boolean
+        lastSeenAt:
+          type:
+            - string
+            - 'null'
+          format: date-time
+        fileSharing:
+          type: boolean
+    RenameDevice:
+      type: object
+      additionalProperties: false
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 64
+          pattern: ^(?!\s)(?!.*\s$)[^\u0000-\u001f\u007f]+$
+    Consent:
+      type: object
+      additionalProperties: false
+      required:
+        - clientName
+        - redirectOrigin
+        - requestedScopes
+        - expiresAt
+      properties:
+        clientName:
+          type: string
+          minLength: 1
+          maxLength: 128
+        redirectOrigin:
+          type: string
+          format: uri
+        requestedScopes:
+          type: array
+          items:
+            type: string
+            enum:
+              - devices:read
+              - files:read
+          minItems: 1
+          uniqueItems: true
+          contains:
+            const: devices:read
+        expiresAt:
+          type: string
+          format: date-time
+    Decision:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            - decision
+            - deviceIds
+            - scopes
+          properties:
+            decision:
+              const: allow
+            deviceIds:
+              type: array
+              items:
+                type: string
+                format: uuid
+              minItems: 1
+              maxItems: 100
+              uniqueItems: true
+            scopes:
+              type: array
+              items:
+                type: string
+                enum:
+                  - devices:read
+                  - files:read
+              minItems: 1
+              uniqueItems: true
+              contains:
+                const: devices:read
+        - type: object
+          additionalProperties: false
+          required:
+            - decision
+          properties:
+            decision:
+              const: deny
+    Redirect:
+      type: object
+      additionalProperties: false
+      required:
+        - redirectTo
+      properties:
+        redirectTo:
+          type: string
+          format: uri
+          description: 只能由服务端根据已验证的回调地址构造。
+    Grant:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - clientName
+        - scopes
+        - deviceIds
+        - createdAt
+        - expiresAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        clientName:
+          type: string
+          minLength: 1
+          maxLength: 128
+        scopes:
+          type: array
+          items:
+            type: string
+            enum:
+              - devices:read
+              - files:read
+          minItems: 1
+          uniqueItems: true
+          contains:
+            const: devices:read
+        deviceIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 100
+          uniqueItems: true
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+    Event:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - at
+        - action
+        - deviceId
+        - outcome
+        - requestId
+      properties:
+        id:
+          type: string
+          format: uuid
+        at:
+          type: string
+          format: date-time
+        action:
+          type: string
+          enum:
+            - account.register
+            - account.login
+            - session.revoke
+            - account.password
+            - account.recover
+            - pairing.create
+            - pairing.cancel
+            - device.pair
+            - device.rename
+            - device.unpair
+            - grant.allow
+            - grant.deny
+            - grant.revoke
+            - list_devices
+            - get_device_status
+            - list_shared_files
+            - read_shared_file
+        deviceId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        outcome:
+          type: string
+          enum:
+            - ok
+            - denied
+            - failed
+            - timeout
+        requestId:
+          type: string
+          format: uuid
+    EventPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Event'
+        nextCursor:
+          type:
+            - string
+            - 'null'
+          minLength: 1
+          maxLength: 512
+    Problem:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - message
+        - requestId
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_INPUT
+            - INVALID_CREDENTIALS
+            - SESSION_REQUIRED
+            - ORIGIN_REJECTED
+            - REGISTRATION_CLOSED
+            - NAME_TAKEN
+            - RECOVERY_INVALID
+            - PAIRING_INVALID
+            - NOT_FOUND
+            - CONSENT_EXPIRED
+            - LIMIT_REACHED
+            - RATE_LIMITED
+            - UNAVAILABLE
+            - INTERNAL_ERROR
+        message:
+          type: string
+          minLength: 1
+          maxLength: 256
+        requestId:
+          type: string
+          format: uuid
+    Health:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum:
+            - up
+            - down

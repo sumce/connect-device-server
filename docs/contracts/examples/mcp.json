@@ -1,0 +1,137 @@
+[
+  {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": {
+        "name": "list_devices",
+        "arguments": {}
+      }
+    },
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"devices\":[{\"id\":\"10000000-0000-4000-8000-000000000001\",\"name\":\"书房电脑\",\"platform\":\"windows\",\"online\":true,\"lastSeenAt\":\"2026-12-14T08:00:00Z\",\"fileSharing\":true}]}"
+          }
+        ],
+        "structuredContent": {
+          "devices": [
+            {
+              "id": "10000000-0000-4000-8000-000000000001",
+              "name": "书房电脑",
+              "platform": "windows",
+              "online": true,
+              "lastSeenAt": "2026-12-14T08:00:00Z",
+              "fileSharing": true
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  },
+  {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "method": "tools/call",
+      "params": {
+        "name": "get_device_status",
+        "arguments": {
+          "deviceId": "10000000-0000-4000-8000-000000000001"
+        }
+      }
+    },
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 2,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"platform\":\"windows\",\"arch\":\"x64\",\"logicalCpus\":8,\"totalMemoryMiB\":16384,\"freeMemoryMiB\":6144,\"uptimeSeconds\":7200}"
+          }
+        ],
+        "structuredContent": {
+          "platform": "windows",
+          "arch": "x64",
+          "logicalCpus": 8,
+          "totalMemoryMiB": 16384,
+          "freeMemoryMiB": 6144,
+          "uptimeSeconds": 7200
+        },
+        "isError": false
+      }
+    }
+  },
+  {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "method": "tools/call",
+      "params": {
+        "name": "list_shared_files",
+        "arguments": {
+          "deviceId": "10000000-0000-4000-8000-000000000001"
+        }
+      }
+    },
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 3,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"files\":[{\"fileId\":\"60000000-0000-4000-8000-000000000001\",\"name\":\"本周计划.md\",\"bytes\":13}]}"
+          }
+        ],
+        "structuredContent": {
+          "files": [
+            {
+              "fileId": "60000000-0000-4000-8000-000000000001",
+              "name": "本周计划.md",
+              "bytes": 13
+            }
+          ]
+        },
+        "isError": false
+      }
+    }
+  },
+  {
+    "request": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "method": "tools/call",
+      "params": {
+        "name": "read_shared_file",
+        "arguments": {
+          "deviceId": "10000000-0000-4000-8000-000000000001",
+          "fileId": "60000000-0000-4000-8000-000000000001"
+        }
+      }
+    },
+    "response": {
+      "jsonrpc": "2.0",
+      "id": 4,
+      "result": {
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"text\":\"整理文档\\n\"}"
+          }
+        ],
+        "structuredContent": {
+          "text": "整理文档\n"
+        },
+        "isError": false
+      }
+    }
+  }
+]
