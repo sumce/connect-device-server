@@ -91,3 +91,25 @@ sequenceDiagram
 | 改密、恢复账号 | 使旧会话、待授权事务、未用授权码、配对码和 OAuth 授权失效，要求重新登录授权 |
 
 OAuth 标准端点返回 OAuth 错误格式。令牌端点按原因区分 `invalid_client`、`invalid_grant`、`invalid_target` 和 `invalid_scope`。避免在错误描述中输出凭据或授权码。
+
+## 4. ChatGPT 兼容性及重新授权
+
+预注册 OAuth 客户端仍是 MVP 路线；OpenAI 也支持 CIMD 和 DCR。是否增加 CIMD/DCR 取决于所选公开接入方式与实测，不开放未经约束的客户端注册。客户端认证方式必须与元数据和实际 ChatGPT 配置一致；client_secret_basic 与 client_secret_post 不可误配，公开提交前核对 [认证指南](https://developers.openai.com/plugins/build/auth) 与 [插件打包指南](https://developers.openai.com/plugins/build/plugins)。服务端仅在真正实现后才宣告对应方式。
+
+现有 HTTP 401/403 挑战用于传输层。若采用工具级认证模式，匿名 initialize（旧版）、server/discover（新版）和 tools/list 只能返回公开协议及静态描述；工具处理器始终强制认证。工具级缺少凭据、无效令牌或作用域不足时，按 OpenAI 约定返回 isError=true 与 _meta["mcp/www_authenticate"]。该元数据不是授权凭证，不替代服务端检查。示例（已启用文件扩展、缺少权限）：
+
+```json
+{
+  "isError": true,
+  "content": [{"type": "text", "text": "需要额外授权才能读取共享文本。"}],
+  "_meta": {
+    "mcp/www_authenticate": [
+      "Bearer resource_metadata=\"https://connect.example.com/.well-known/oauth-protected-resource/mcp\", error=\"insufficient_scope\", error_description=\"Additional permission required\", scope=\"devices:read files:read\""
+    ]
+  }
+}
+```
+
+HTTP 与工具级错误路径分别验收，不将同一请求同时返回两种错误。授权外设备仍返回 DEVICE_NOT_FOUND，不能以重新授权挑战泄露设备是否存在。文件扩展关闭时不提供扩权挑战。新增权限必须由用户重新确认，不允许刷新令牌扩大授权；缩减 scope 后保留 devices:read 基础约束。
+
+并发刷新必须原子处理。若客户端合法并发刷新触发复用保护，明确要求重新授权，不静默恢复旧令牌。撤销端点须检查令牌属于已认证客户端；其他客户端持有的令牌不得被撤销。所有认证错误和挑战均不得包含敏感原始参数。

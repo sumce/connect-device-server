@@ -73,3 +73,40 @@ docker compose ps
 - **配对成功但设备一直离线**　核对 WSS 目标、升级响应、首条 `hello` 和 `ready`。固定间隔掉线时检查代理空闲超时与心跳。
 - **ChatGPT 无法发现授权服务**　从外部网络检查 HTTPS 证书、发现文档内容类型、资源路径、回调和响应挑战。避免将前端 HTML 返回给发现接口。
 - **状态查询被拒绝**　按审计追踪 ID 核对授权有效期、选择的设备和本机能力。排障时不要收集原始令牌、消息正文或完整回调 URL。
+
+## 官方托管环境规划
+
+目标域名为 `connect-device.apps.aosa.me`，自托管示例继续使用 connect.example.com。不要硬编码域名。官方托管的配置示意（仅在全部公开发布门槛通过后开放注册）：
+
+```dotenv
+PUBLIC_URL=https://connect-device.apps.aosa.me
+REGISTRATION=closed
+FILE_SHARING_ENABLED=false
+AUDIT_RETENTION_DAYS=30
+```
+
+受限入口完成初始化和测试，满足 [公开运营发布条件](PUBLIC_SERVICE.md) 后才将 REGISTRATION 改为 open。
+
+| 服务 | 计划 URL |
+| --- | --- |
+| 官网 | https://connect-device.apps.aosa.me/ |
+| Web API | https://connect-device.apps.aosa.me/api/v1 |
+| MCP | https://connect-device.apps.aosa.me/mcp |
+| 设备网关 | wss://connect-device.apps.aosa.me/ws/v1/device |
+| OAuth | https://connect-device.apps.aosa.me/oauth2/authorize |
+| 资源发现 | https://connect-device.apps.aosa.me/.well-known/oauth-protected-resource/mcp |
+
+DNS 指向受控入口；TLS 证书必须实际覆盖完整多级主机名，*.aosa.me 不覆盖 connect-device.apps.aosa.me。若使用 Cloudflare，核对边缘与源站证书、严格 TLS 模式、WebSocket 支持和 OAuth/MCP 不缓存规则；不得仅验证浏览器首页。域名尚未验证或配置。
+
+### 公网容量与配额（初始建议，待压测）
+
+| 配额 | 建议起点 |
+| --- | ---: |
+| 官方托管每账号设备 | 10（不突破当前契约上限 100） |
+| 全局活动连接 | 1000 |
+| 每账号在途设备请求 | 16 |
+| 全局在途设备请求 | 200 |
+| 每账号工具调用速率 | 60 次/分钟 |
+| 每设备并发及超时 | 沿用 8、10 秒 |
+
+配置项名称及 429/Retry-After、MCP 限额错误映射须在实现前确定，不能视为现有环境变量。压力测试须覆盖集中重连、注册/恢复洪泛、慢连接、超大请求、数据库故障和公平性。资源不足时拒绝新任务，不无限排队。

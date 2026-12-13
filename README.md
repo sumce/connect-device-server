@@ -4,7 +4,7 @@
 
 > **当前阶段 · 设计评审**　仓库首版提供开发手册、接口契约和联调样例。应用、客户端安装包和 Compose 编排尚未发布。当前可离线校验契约，尚不能启动服务或连接真实电脑。
 
-[产品范围](docs/PRODUCT.md) · [开发手册](docs/DEVELOPMENT.md) · [接口契约](docs/contracts/README.md) · [部署设计](docs/DEPLOYMENT.md) · [验收清单](docs/TESTING.md)
+[产品范围](docs/PRODUCT.md) · [开发手册](docs/DEVELOPMENT.md) · [接口契约](docs/contracts/README.md) · [部署设计](docs/DEPLOYMENT.md) · [验收清单](docs/TESTING.md) · [客户端设计](docs/CLIENT.md) · [公开运营与发布](docs/PUBLIC_SERVICE.md) · [威胁模型](docs/THREAT-MODEL.md)
 
 ## 从一次提问看连接流程
 
@@ -47,6 +47,12 @@ cd connect-device-server
 
 按[开发手册](docs/DEVELOPMENT.md)校验契约。接口变更请一并更新示例、兼容性说明和验收场景。公开讨论请使用虚构的设备和账号信息。
 
-**已确认**　React 管理台、用户注册与登录、服务端连接 ChatGPT 和电脑客户端、Docker Compose 部署。
+**已确认**　React 管理台、用户注册与登录、面向公众开放注册、通过 MCP 连接 ChatGPT 和 Windows、Linux、macOS 客户端、Docker Compose 部署。计划使用 `https://connect-device.apps.aosa.me` 作为官方托管入口；自托管仍可配置自己的域名。
 
 **待评审**　Java 与 Spring Boot、数据库、设备协议细节及可选共享能力。决策依据见[选型记录](docs/ARCHITECTURE.md)。仓库暂未添加许可证。
+
+## 官方托管与自托管
+
+计划中的官方入口：https://connect-device.apps.aosa.me 。MCP 接入为 `/mcp`，设备通道为 `/ws/v1/device`。这些 URL 是部署目标，不代表已上线或通过 ChatGPT 审核。自托管通过 PUBLIC_URL 配置自己的 HTTPS 源，不依赖官方托管服务。
+
+先交付两项只读工具，再完成真实客户端、公开运营验收和可选文件共享。公开注册与 ChatGPT 插件公开发布是两个独立里程碑。当前没有可运行镜像、安装包或已发布插件。

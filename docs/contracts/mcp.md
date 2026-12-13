@@ -4,7 +4,7 @@
 
 ## 传输约定
 
-草案以 [MCP 2025-11-25 Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) 为联调基线。协议日期在 `initialize` 协商，实际支持版本以最终 SDK 和互操作测试为准。
+草案保留 [MCP 2025-11-25 Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) 为现有报文基线；另将 2026-07-28 作为新版兼容目标。以下 initialize/通知/请求头描述仅适用于旧版握手流程，不适用于新版无状态生命周期。实际支持版本必须以最终 SDK 和互操作测试为准。
 
 - 单一端点 `https://connect.example.com/mcp`。每条 JSON-RPC 消息各发一次 POST，指定 `Content-Type: application/json`、`Accept: application/json, text/event-stream` 与 OAuth Bearer 令牌。存在 Origin 时校验允许列表。
 - 客户端 `initialize` 后发送 `notifications/initialized`，后续请求携带协商的 `MCP-Protocol-Version`。服务端声明 `tools` 能力，基础版不保留 MCP 会话，不签发 `Mcp-Session-Id`。
@@ -40,7 +40,7 @@
 
 ### 失败分层
 
-无效身份和权限使用 [OAuth HTTP 状态码](oauth.md)。不存在的 JSON-RPC 方法使用 `-32601`，未知工具或错误的调用结构使用 `-32602`。合法工具的业务失败返回 `isError: true`。错误文本以稳定错误码开头，不伪造成功输出。
+传输层无效身份和权限使用 [OAuth HTTP 状态码](oauth.md)；若启用 ChatGPT 工具级认证模式，工具级授权错误按照该契约的运行时挑战返回。不存在的 JSON-RPC 方法使用 `-32601`，未知工具或错误的调用结构使用 `-32602`。合法工具的业务失败返回 `isError: true`。错误文本以稳定错误码开头，不伪造成功输出。
 
 ```json
 {
@@ -74,3 +74,18 @@
 ## 真实 ChatGPT 联调条件
 
 按照 [OpenAI 接入与测试指南](https://developers.openai.com/plugins/deploy/connect-chatgpt/)，先使用 MCP Inspector 验证发现和调用，再在允许添加自定义 MCP 的工作区配置连接。此部署方案使用公网 HTTPS `/mcp`，在 ChatGPT 选择 OAuth 和预注册客户端，核对回调地址后进行授权。更新工具元数据后刷新连接并在新会话测试。公开 HTTPS 与官方支持的私有隧道是不同接入方式，本草案只覆盖前者。
+
+## 协议兼容与工具级授权
+
+| 协议目标 | 生命周期 | 验收 |
+| --- | --- | --- |
+| 2025-11-25 | initialize、notifications/initialized、后续协议版本头 | 保留当前样例并用 Inspector/SDK 测试 |
+| 2026-07-28 | server/discover、逐请求协议版本及能力；无旧版初始化握手 | 按新版 SDK 的 Streamable HTTP 编解码及标准请求头测试 |
+
+新版不能仅通过替换 initialize 中的版本日期实现。依据 [MCP Java SDK 双版本说明](https://java.sdk.modelcontextprotocol.io/2.2.0/overview/) 和 [MCP TypeScript SDK 迁移说明](https://ts.sdk.modelcontextprotocol.io/v2/migration/support-2026-07-28) 选择适配方案。未通过测试的版本不得在发布说明中声明支持。
+
+现有方案为整端点 OAuth。若 ChatGPT 接入需要在未登录时发现工具，允许匿名协议发现和静态工具描述，但绝不允许匿名读取设备、文件、账号或其他用户信息；必须在工具执行前重新验证访问令牌、作用域和具体设备。两种模式不可因 SDK 默认值而混淆，见[授权契约](oauth.md)。
+
+## 状态语义
+
+现有字段名 freeMemoryMiB 保留兼容，定义为操作系统报告的可用物理内存而非简单的空闲页。服务端必须补充跨字段检查（freeMemoryMiB ≤ totalMemoryMiB），拒绝异常值。后续 CPU 使用率、磁盘容量等均为独立扩展提案，先定义单位、采样时间及权限再更新 Schema；不属于当前四个工具。
