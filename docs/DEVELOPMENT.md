@@ -2,11 +2,11 @@
 
 [首页](../README.md) · [范围](PRODUCT.md) · [架构](ARCHITECTURE.md) · [契约](contracts/README.md) · [验收](TESTING.md)
 
-当前已有契约校验、数据库迁移和后端基线（#4：配置加载、统一错误体、同源校验、安全响应头与就绪探针）；账号、设备、MCP 与 OAuth 路由仍待实现，也尚无 Compose 项目。以下命令均在仓库根目录执行。
+当前已有契约校验、Flyway 数据库迁移和 Java/Spring Boot 后端基线（配置加载、统一错误体、同源校验、安全响应头与就绪探针）；账号、设备、MCP 与 OAuth 路由仍待实现，也尚无 Compose 项目。以下命令均在仓库根目录执行。
 
 ## 1. 首次检出与检查
 
-在仓库根目录执行。校验工具建议使用 Node.js 24 或 26 和 npm。首次下载依赖需要联网。
+契约校验使用 Node.js 24（`.node-version`）与 npm；后端使用 Java 25（`.java-version`）与 Maven Wrapper（`backend/mvnw`，Windows 为 `backend\mvnw.cmd`）。首次下载依赖需要联网。
 
 ```sh
 git clone https://github.com/sumce/connect-device-server.git
@@ -71,17 +71,21 @@ node "$HOME\connect-check\check.cjs"
 
 ### 后端基线构建、测试与启动
 
-后端位于 `backend/`（TypeScript / Express）。构建与单元测试不需要数据库：
+后端位于 `backend/`（Java 25 / Spring Boot 4.2.0 / Maven Wrapper）。构建与 Web 测试不需要数据库；提供 `TEST_DB_*` 时还会运行真实 PostgreSQL 的中断/恢复集成测试，否则跳过该测试：
 
 ```sh
-npm run build
-npm test
+./backend/mvnw -B -ntp -f backend/pom.xml test
 ```
 
-真库集成测试需要可连接的 PostgreSQL，默认使用 `127.0.0.1:5432` 上的 `connect/connect/connect`，可用 `TEST_DB_HOST`、`TEST_DB_PORT`、`TEST_DB_NAME`、`TEST_DB_USER`、`TEST_DB_PASSWORD` 覆盖。测试覆盖数据库中断后的 503 与恢复后的 200：
+真库集成测试默认使用 `127.0.0.1:5432` 上的 `connect/connect/connect`，可用 `TEST_DB_HOST`、`TEST_DB_PORT`、`TEST_DB_NAME`、`TEST_DB_USER`、`TEST_DB_PASSWORD` 覆盖。测试覆盖真实数据库就绪、连接中断后的 503 与恢复后的 200。
+
+Flyway 迁移使用独立凭据，应用启动不自动迁移：
 
 ```sh
-npm run test:integration
+export FLYWAY_URL=jdbc:postgresql://localhost:5432/connect
+export FLYWAY_USER=connect
+export FLYWAY_PASSWORD=change-me
+./backend/mvnw -B -ntp -f backend/pom.xml flyway:migrate
 ```
 
 启动要求以下环境变量：
@@ -89,7 +93,14 @@ npm run test:integration
 - 必填：`PUBLIC_URL`（公网必须为 HTTPS 源；`localhost` 允许 HTTP；不得含路径、查询或片段）、`DB_PASSWORD_FILE`、`OAUTH_CLIENT_SECRET_FILE`、`PAIRING_HMAC_KEY_FILE`。密钥文件内容不得为空，也不得提交到仓库。
 - 默认值：`REGISTRATION=first`、`TRUST_PROXY_HOPS=0`、`AUDIT_RETENTION_DAYS=30`、`DB_HOST=db`、`DB_PORT=5432`、`DB_NAME=connect`、`DB_USER=connect_app`、`DB_POOL_MAX=10`。
 
-配置在启动时校验，缺失或非法会以非零状态退出并输出可读原因。迁移使用 `DATABASE_URL`，应用连接使用 `DB_*` 与密钥文件；执行 `npm run migrate` 后再 `npm run build && npm start`。服务监听 3000 端口，就绪检查为 `GET /health/ready`。`/health/ready` 只接受回环或私网来源；配置 `TRUST_PROXY_HOPS` 后，经可信代理转发的公网客户端返回 403，公网入口仍须由反向代理拒绝该路径。浏览器写请求除文档列出的协议端点外必须带匹配 `PUBLIC_URL` 的 `Origin` 与 `X-Connect-Device: 1`。
+配置在启动时校验，缺失或非法会以非零状态退出并输出可读原因。应用连接使用 `DB_*` 与密钥文件；执行 Flyway 迁移后再构建并启动：
+
+```sh
+./backend/mvnw -B -ntp -f backend/pom.xml -DskipTests package
+java -jar backend/target/connect-device-server-0.0.0-SNAPSHOT.jar
+```
+
+服务监听 3000 端口，就绪检查为 `GET /health/ready`。`/health/ready` 只接受回环或私网来源；配置 `TRUST_PROXY_HOPS` 后，经可信代理转发的公网客户端返回 403，公网入口仍须由反向代理拒绝该路径。浏览器写请求除文档列出的协议端点外必须带匹配 `PUBLIC_URL` 的 `Origin` 与 `X-Connect-Device: 1`。
 
 ## 2. 如何并行开发
 
@@ -114,14 +125,14 @@ npm run test:integration
 
 ## 4. 仓库组织建议
 
-当前根目录有 README、安全说明、`docs/` 与已建立的 npm 工作区（#2）。以下为 [ADR-001](adr/0001-stack.md) 已批准的目标布局。
+当前根目录有 README、安全说明、`docs/`、Java/Maven 后端与 npm 契约工具工作区。以下为 [ADR-002](adr/0002-backend-java.md) 已批准的目标布局。
 
 ```text
-backend/            TypeScript / Express，src/ 按账号、设备、授权、网关、MCP、审计划分模块
-backend/migrations/ PostgreSQL 版本化 SQL 迁移
+backend/            Java 25 / Spring Boot 4.2.0（Maven），src/main/java 按模块划分
+backend/src/main/resources/db/migration/ Flyway 版本化 SQL 迁移
 frontend/           React 页面、API 适配层、组件和测试
 scripts/            契约校验与可复现验证脚本
-package.json        npm workspaces 与统一命令入口
+package.json        npm（契约校验与前端工作区）
 package-lock.json   根目录唯一 npm 锁文件
 .github/workflows/  CI 构建、测试与契约门禁
 deploy/             反向代理和运维配置示例
@@ -129,7 +140,7 @@ docs/contracts/     冻结接口格式、协议说明和跨端样例
 compose.yaml        自托管入口
 ```
 
-桌面客户端可独立维护，并固定引用服务端仓库的契约提交。#2 固定 Node 与 npm 版本、直接依赖精确版本及根 package-lock.json，使用 npm ci、tsc、node:test 与 Vite（前端具体版本另评审）。框架升级必须重新跑授权和协议互操作测试。契约、迁移与后端基线的验证命令已由 CI 执行；MCP/OAuth 互操作仍为 UNVERIFIED。
+桌面客户端可独立维护，并固定引用服务端仓库的契约提交。#2 固定 Node 与 npm 版本（契约工具与前端）及根 package-lock.json；后端使用 Java 25、Maven Wrapper 与 Spring Boot BOM。框架升级必须重新跑授权和协议互操作测试。契约、Flyway 迁移与后端基线的验证命令已由 CI 执行；MCP/OAuth 互操作仍为 UNVERIFIED。
 
 ## 5. 提交变更
 
@@ -142,6 +153,6 @@ compose.yaml        自托管入口
 
 ## 6. 自动化与公开发布工程
 
-静态契约校验脚本位于 `scripts/contracts/`，锁文件已提交；GitHub Actions 在 push 和 pull_request 时运行 OpenAPI lint、Schema 正反例、MCP 与设备样例交叉校验、依赖审计、真库迁移校验，以及后端构建、单元测试和真库集成测试。前端构建、秘密扫描与 MCP/OAuth 互操作原型仍待实现。
+静态契约校验脚本位于 `scripts/contracts/`，锁文件已提交；GitHub Actions 在 push 和 pull_request 时运行 OpenAPI lint、Schema 正反例、MCP 与设备样例交叉校验、依赖审计、Flyway 真库迁移校验（首次与重复执行幂等）、schema 断言，以及 Java/Maven 后端构建、单元测试和真库集成测试。前端构建、秘密扫描与 MCP/OAuth 互操作原型仍待实现。
 
-先锁定框架及 SDK 版本并完成 MCP 双协议和 OAuth 最小互操作原型，再进行正式工程开发。设备客户端可独立仓库维护，但发布时必须固定契约 SHA，并以[客户端矩阵](CLIENT.md)记录实际测试结果。公开运营所需的增量契约先评审再编码。尚未决定许可证，不默认套用任何开源许可证。
+框架与构建版本已固定；MCP 双协议和 OAuth 最小互操作原型仍须在正式接入前完成。设备客户端可独立仓库维护，但发布时必须固定契约 SHA，并以[客户端矩阵](CLIENT.md)记录实际测试结果。公开运营所需的增量契约先评审再编码。尚未决定许可证，不默认套用任何开源许可证。

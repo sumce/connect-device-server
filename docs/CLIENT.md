@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [设备协议](contracts/device.md) · [威胁模型](THREAT-MODEL.md)
 
-目标为 Windows、Linux、macOS。当前没有客户端源码或安装包，以下为实施提案。建议 Go 作为跨平台 Agent 核心，先交付 CLI，GUI 可评估 Wails；不改变服务器 Node/TS 与 React 方向（实施基线见 [ADR-001](adr/0001-stack.md)）。
+目标为 Windows、Linux、macOS。当前没有客户端源码或安装包，以下为实施提案。建议 Go 作为跨平台 Agent 核心，先交付 CLI，GUI 可评估 Wails；不改变服务器 Java/Spring Boot 与 React 方向（实施基线见 [ADR-002](adr/0002-backend-java.md)）。
 
 | 系统 | 初期目标架构 | 分发目标 | 凭据存储 |
 | --- | --- | --- | --- |

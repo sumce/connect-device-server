@@ -8,12 +8,12 @@
 | --- | --- | --- |
 | 管理界面 | 已确认 | React。TypeScript、Vite、组件库和状态管理工具另选 |
 | 运行环境 | 已确认 | Docker Compose。部署者应能在同一台主机上启动所有必要依赖 |
-| 后端 | 已确认 | Node.js 24.24.0 LTS、TypeScript 5.9.3、Express 5.3.0、官方 MCP TypeScript SDK v2、npm。OAuth 组件适配、双协议及容量需验证 |
-| 数据 | 已确认 | PostgreSQL 17.12、pg 连接池、node-pg-migrate；显式 SQL 与事务约束，保留关系和审计语义 |
+| 后端 | 已确认 | Java 25 LTS、Spring Boot 4.2.0、Spring Security 7.2.0、Spring Web MVC、Maven。MCP 计划使用 Spring AI MCP；OAuth 组件适配、双协议及容量需验证 |
+| 数据 | 已确认 | PostgreSQL 17.12、JDBC / HikariCP、Flyway；显式 SQL 与事务约束，保留关系和审计语义 |
 | 设备通道 | 提案 | 每台电脑主动建立一条 WSS 连接，服务端根据设备 ID 路由请求 |
 | 拓扑 | 提案 | 单实例模块化单体。第一版无需外部消息队列或 Redis，后续按容量测试决定 |
 
-维护者已批准 [ADR-001](adr/0001-stack.md)（PR #5，2026-12-14）；选型、版本及未验证项以 ADR 为准。
+维护者于 2026-12-14 确认后端改用 Java / Spring Boot，见 [ADR-002](adr/0002-backend-java.md)；[ADR-001](adr/0001-stack.md) 的 Node/TS 选型已被取代。选型、版本及未验证项以 ADR-002 为准。
 
 ## 请求如何到达一台电脑
 
@@ -78,4 +78,4 @@ sequenceDiagram
 
 ### 技术基线的确定
 
-按 [ADR-001](adr/0001-stack.md) 固定 Node、npm、依赖和镜像摘要，先验证官方 TypeScript SDK 的旧版与新版无状态 HTTP、OAuth 原子兑换/撤销与契约兼容。SDK 支持声明不代表本项目已通过互操作；失败时停止发布并请维护者裁决，不修改冻结契约。
+按 [ADR-002](adr/0002-backend-java.md) 固定 Java、Maven、依赖和镜像摘要，先验证 Spring Security 授权服务器组件与 Spring AI MCP 在旧版和 2026-07-28 双协议、OAuth 原子兑换/撤销及契约兼容方面的表现。框架或库的支持声明不代表本项目已通过互操作；失败时停止发布并请维护者裁决，不修改冻结契约。

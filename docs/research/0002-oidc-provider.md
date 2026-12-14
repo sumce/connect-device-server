@@ -1,5 +1,7 @@
 # 研究记录 0002：oidc-provider 9.16.1 能力核实
 
+> **历史记录**：本研究基于 Node/TS 路线；[ADR-002](../adr/0002-backend-java.md) 已将后端改为 Java / Spring Boot。本页的 `oidc-provider` 结论不再作为当前实施依据；OAuth 组件由 Spring Security 授权服务器方案在授权业务单另行验证。
+
 关联 [ADR-001](../adr/0001-stack.md) §3、Issue #10、Issue #3。
 
 - 研究日期：2026-12-14
