@@ -2,12 +2,26 @@
   "name": "@connect-device-server/backend",
   "version": "0.0.0",
   "private": true,
+  "type": "module",
   "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "build:test": "tsc -p tsconfig.test.json",
+    "test": "npm run build:test && node --test dist-test/test/unit",
+    "test:integration": "npm run build:test && node --test dist-test/test/integration",
+    "start": "node dist/server.js",
     "migrate": "node-pg-migrate up --migrations-dir migrations",
     "migrate:down": "node-pg-migrate down --migrations-dir migrations"
   },
   "dependencies": {
+    "express": "5.3.0",
+    "helmet": "9.0.0",
     "node-pg-migrate": "9.0.1",
     "pg": "8.20.0"
+  },
+  "devDependencies": {
+    "@types/express": "5.0.6",
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "typescript": "5.9.3"
   }
 }
