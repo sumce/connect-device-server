@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [架构决策](ARCHITECTURE.md) · [安全说明](../SECURITY.md) · [发布验收](TESTING.md)
 
-> **当前没有可启动的 Compose 项目。** 本页定义目标配置和发布时要验证的操作。`compose.yaml`、镜像、迁移及反向代理配置均待实现。数据库目标为 [ADR-001](adr/0001-stack.md) 推荐的 PostgreSQL 17.12 与 pg / node-pg-migrate，仍待维护者批准。应用使用 Node.js 24.24.0 的 Debian slim 镜像，数据库使用 PostgreSQL 17.12 Debian 镜像；交付时固定镜像摘要。
+> **当前没有可启动的 Compose 项目。** 本页定义目标配置和发布时要验证的操作。`compose.yaml`、镜像及反向代理配置均待实现；首次数据库迁移已建立（#3）。数据库采用 [ADR-001](adr/0001-stack.md) 确认的 PostgreSQL 17.12 与 pg / node-pg-migrate。应用使用 Node.js 24.24.0 的 Debian slim 镜像，数据库使用 PostgreSQL 17.12 Debian 镜像；交付时固定镜像摘要。
 
 ## 拓扑与入口
 
