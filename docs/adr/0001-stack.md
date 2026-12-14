@@ -1,5 +1,7 @@
 # ADR-001：Node.js / TypeScript 实施基线
 
+> **已被取代**：维护者于 2026-12-14 确认后端改用 Java / Spring Boot；当前实施基线见 [ADR-002](0002-backend-java.md)。本文件仅作为历史决策记录保留。
+
 状态：已批准（2026-12-14，PR #5）；关联 #1。依据维护者评论 [7680273156](https://github.com/sumce/connect-device-server/issues/1#issuecomment-7680273156)。
 
 ## 1. 唯一推荐：语言、框架和 MCP

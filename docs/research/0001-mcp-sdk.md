@@ -1,5 +1,7 @@
 # 研究记录 0001：MCP TypeScript SDK v2 能力核实
 
+> **历史记录**：本研究基于 Node/TS 路线；[ADR-002](../adr/0002-backend-java.md) 已将后端改为 Java / Spring Boot。本页不再作为当前实施依据，MCP 组件改由 Spring AI MCP 方案另行验证。
+
 关联 [ADR-001](../adr/0001-stack.md) §1、Issue #11。
 
 - 研究日期：2026-12-14
@@ -48,4 +50,3 @@ node --input-type=module -e "import * as s from '@modelcontextprotocol/server'; 
 | 协议 | 不自行实现协商、JSON-RPC、transport；使用 `isLegacyRequest` 做观测，不重新实现判定 |
 | Schema | 输入输出优先 `fromJsonSchema()`（契约唯一来源）；跨字段用应用层断言 |
 | 错误 | 传输/协议/工具三层分开，禁止把业务失败做成 HTTP 500 |
-

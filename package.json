@@ -9,19 +9,12 @@
     "npm": "11.21.3"
   },
   "workspaces": [
-    "backend",
     "frontend"
   ],
   "scripts": {
     "check:syntax": "node --check scripts/contracts/check.mjs && node --check scripts/contracts/negative.mjs",
     "validate:contracts": "node scripts/contracts/check.mjs",
-    "test:contracts:negative": "node scripts/contracts/negative.mjs",
-    "migrate": "npm --workspace @connect-device-server/backend run migrate",
-    "assert:schema": "node backend/scripts/assert-schema.mjs",
-    "build": "npm --workspace @connect-device-server/backend run build",
-    "test": "npm --workspace @connect-device-server/backend run test",
-    "test:integration": "npm --workspace @connect-device-server/backend run test:integration",
-    "start": "npm --workspace @connect-device-server/backend run start"
+    "test:contracts:negative": "node scripts/contracts/negative.mjs"
   },
   "devDependencies": {
     "ajv": "8.20.0",
