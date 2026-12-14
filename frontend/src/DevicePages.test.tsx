@@ -55,7 +55,7 @@ describe('设备页面', () => {
     await screen.findByText(id)
     fireEvent.click(screen.getByRole('button', { name: '解绑设备' }))
     const dialog = await screen.findByRole('dialog', { name: '确认解绑设备' })
-    fireEvent.click(within(dialog).getByRole('button', { name: '取消', exact: true }))
+    fireEvent.click(within(dialog).getByRole('button', { name: '取消' }))
     expect(dialog).not.toBeVisible()
     expect(await api.getDevice(id)).toMatchObject({ name: '新的名称' })
     fireEvent.click(screen.getByRole('button', { name: '解绑设备' }))
