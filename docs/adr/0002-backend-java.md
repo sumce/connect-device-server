@@ -32,12 +32,14 @@
 已核实（2026-12-14）：
 
 - Spring Initializr 与 Maven Central 解析到 `spring-boot-starter-parent:4.2.0`；其依赖管理给出 Spring Framework 7.1.0、Spring Security 7.2.0、Flyway 12.11.0、JUnit 6.1.3、Jackson 3.1.8。
-- 本地 Java 25.0.5.1 + Maven 编译与测试通过。
-- Java 25 的 `InetAddress.ofLiteral` / `URI` 行为已用本地工具确认；Maven Wrapper 使用 Maven 3.10.2。
+- 本地 Java 25.0.5.1，Maven 3.9.16 与 Maven Wrapper 3.10.2：`verify` 构建成功；测试 `15 run, 0 failures, 0 errors, 2 skipped`（本地无 PostgreSQL 时跳过真库测试）。
+- Java 25 的 `InetAddress.ofLiteral` / `URI` 行为已用本地工具确认。
+- CI（PR #14，合并提交 `292f3a6`）：`backend` job 在 Temurin 25.0.5.1、Maven Wrapper 3.10.2 与 `postgres:17.12-bookworm` 上运行 15 项测试，0 失败、0 错误、1 跳过（`SchemaAssertionTest` 在独立 migrations job 运行）；`ReadinessDatabaseIntegrationTest` 通过，覆盖真实数据库 200 → 503 → 恢复 200。
+- `migrations` job：Flyway 首次应用 `V1 - initial schema`，第二次输出 `No migration necessary`；`SchemaAssertionTest` 1 项通过，覆盖 11 张表、必填列与级联删除。
+- `contracts` job 通过，`docs/contracts/**` 零 diff。
 
 待验证：
 
-- Flyway 首建与重复执行幂等、真实 PostgreSQL 上的表/列/级联断言由 CI 的 `postgres:17.12-bookworm` 服务执行。
 - Spring AI MCP 与 Spring Boot 4.2.0 组合、双协议互操作和容量。
 - Spring Security 授权服务器组件与冻结 OAuth 契约的适配、并发与撤销语义。
 - Compose 镜像、目标入口、真实 ChatGPT/设备互操作及安全审计。
