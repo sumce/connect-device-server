@@ -6,7 +6,7 @@
 
 | 领域 | 状态 | 选择与理由 |
 | --- | --- | --- |
-| 管理界面 | 已确认 | React。TypeScript、Vite、组件库和状态管理工具另选 |
+| 管理界面 | 已确认 | React 19.3.1、TypeScript 7.0.2、Vite 8.4.3、React Router 7.18.7、npm；测试使用 Vitest 5 / Testing Library。组件库与状态管理工具另选 |
 | 运行环境 | 已确认 | Docker Compose。部署者应能在同一台主机上启动所有必要依赖 |
 | 后端 | 已确认 | Java 25 LTS、Spring Boot 4.2.0、Spring Security 7.2.0、Spring Web MVC、Maven。MCP 计划使用 Spring AI MCP；OAuth 组件适配、双协议及容量需验证 |
 | 数据 | 已确认 | PostgreSQL 17.12、JDBC / HikariCP、Flyway；显式 SQL 与事务约束，保留关系和审计语义 |

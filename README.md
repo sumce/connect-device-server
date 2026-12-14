@@ -2,7 +2,7 @@
 
 让 ChatGPT 通过 MCP 连接你授权的电脑。你在 Web 管理台配对设备、选择权限，电脑客户端主动连接自托管服务。你可以随时撤销授权。
 
-> **当前阶段 · 基线实现**　仓库已有契约校验、Java/Spring Boot 工程、Flyway 数据库迁移与后端基线（配置校验、`Problem` 错误体、同源校验、安全响应头、`/health/ready`）。账号、设备、MCP/OAuth 路由、前端、客户端安装包和 Compose 编排尚未实现。
+> **当前阶段 · 基线实现**　仓库已有契约校验、Java/Spring Boot 工程、Flyway 数据库迁移、后端基线与前端工程骨架。账号、设备、MCP/OAuth 路由、前端页面、客户端安装包和 Compose 编排尚未实现。
 
 [产品范围](docs/PRODUCT.md) · [开发手册](docs/DEVELOPMENT.md) · [接口契约](docs/contracts/README.md) · [部署设计](docs/DEPLOYMENT.md) · [验收清单](docs/TESTING.md) · [客户端设计](docs/CLIENT.md) · [公开运营与发布](docs/PUBLIC_SERVICE.md) · [威胁模型](docs/THREAT-MODEL.md)
 
@@ -55,7 +55,7 @@ cd connect-device-server
 
 ## 如何本地校验
 
-契约校验使用 `.node-version` 固定的 Node.js 24.24.0（随附 npm 11.21.3）；后端使用 `.java-version` 的 Java 25 与 Maven Wrapper。在仓库根目录的 Bash（Windows 可使用 WSL）执行与 CI 相同的命令。首次安装需要联网；当前已有契约校验、Flyway 数据库迁移与后端基线的构建和测试，业务路由尚未实现。
+契约校验与前端使用 `.node-version` 固定的 Node.js 24.24.0（随附 npm 11.21.3）；后端使用 `.java-version` 的 Java 25 与 Maven Wrapper。在仓库根目录的 Bash（Windows 可使用 WSL）执行与 CI 相同的命令。首次安装需要联网；当前已有契约校验、Flyway 数据库迁移、后端基线及前端骨架的构建和测试，业务路由与页面尚未实现。
 
 ```sh
 node --version
@@ -69,9 +69,12 @@ npx --yes @redocly/cli@2.91.0 lint docs/contracts/openapi.yaml --extends minimal
 npm run test:contracts:negative
 npm audit --audit-level=high
 ./backend/mvnw -B -ntp -f backend/pom.xml test
+npm --workspace @connect-device-server/frontend run build
+npm --workspace @connect-device-server/frontend test
+npm --workspace @connect-device-server/frontend run lint
 ```
 
-契约校验应精确输出 `OK 12 valid, 7 invalid, 4 tools`；OpenAPI lint 应退出 0；负向验证在系统临时目录复制契约，故意删除一条正例的必填字段，断言校验进程非零退出并清理副本，不修改仓库样例。根锁文件 `package-lock.json` 已随仓库提交，本节与 CI 的契约校验均使用 `npm ci`；修改契约工具依赖时必须同时提交锁文件变更，否则 CI 会失败。Java 依赖由 `backend/pom.xml` 与 Spring Boot BOM 管理。
+契约校验应精确输出 `OK 12 valid, 7 invalid, 4 tools`；OpenAPI lint 应退出 0；负向验证在系统临时目录复制契约，故意删除一条正例的必填字段，断言校验进程非零退出并清理副本，不修改仓库样例。根锁文件 `package-lock.json` 已随仓库提交并锁定前端依赖，本节与 CI 均使用 `npm ci`；修改前端或契约工具依赖时必须同时提交锁文件变更，否则 CI 会失败。Java 依赖由 `backend/pom.xml` 与 Spring Boot BOM 管理。
 
 ### 后端基线启动
 

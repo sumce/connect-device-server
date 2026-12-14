@@ -2,11 +2,11 @@
 
 [首页](../README.md) · [范围](PRODUCT.md) · [架构](ARCHITECTURE.md) · [契约](contracts/README.md) · [验收](TESTING.md)
 
-当前已有契约校验、Flyway 数据库迁移和 Java/Spring Boot 后端基线（配置加载、统一错误体、同源校验、安全响应头与就绪探针）；账号、设备、MCP 与 OAuth 路由仍待实现，也尚无 Compose 项目。以下命令均在仓库根目录执行。
+当前已有契约校验、Flyway 数据库迁移、Java/Spring Boot 后端基线和 React 前端工程骨架；账号、设备、MCP 与 OAuth 路由、前端页面仍待实现，也尚无 Compose 项目。以下命令均在仓库根目录执行。
 
 ## 1. 首次检出与检查
 
-契约校验使用 Node.js 24（`.node-version`）与 npm；后端使用 Java 25（`.java-version`）与 Maven Wrapper（`backend/mvnw`，Windows 为 `backend\mvnw.cmd`）。首次下载依赖需要联网。
+契约校验与前端使用 Node.js 24（`.node-version`）与 npm；后端使用 Java 25（`.java-version`）与 Maven Wrapper（`backend/mvnw`，Windows 为 `backend\mvnw.cmd`）。首次下载依赖需要联网。
 
 ```sh
 git clone https://github.com/sumce/connect-device-server.git
@@ -102,6 +102,19 @@ java -jar backend/target/connect-device-server-0.0.0-SNAPSHOT.jar
 
 服务监听 3000 端口，就绪检查为 `GET /health/ready`。`/health/ready` 只接受回环或私网来源；配置 `TRUST_PROXY_HOPS` 后，经可信代理转发的公网客户端返回 403，公网入口仍须由反向代理拒绝该路径。浏览器写请求除文档列出的协议端点外必须带匹配 `PUBLIC_URL` 的 `Origin` 与 `X-Connect-Device: 1`。
 
+### 前端工程
+
+前端位于 `frontend/`（React 19.3.1、TypeScript 7.0.2、Vite 8.4.3、React Router 7.18.7），当前只有占位壳与 smoke test，页面待实现。构建、测试和 lint 在仓库根目录运行：
+
+```sh
+npm ci --ignore-scripts --no-fund
+npm --workspace @connect-device-server/frontend run build
+npm --workspace @connect-device-server/frontend test
+npm --workspace @connect-device-server/frontend run lint
+```
+
+依赖版本固定在 `frontend/package.json` 并由根 `package-lock.json` 锁定；组件库与状态管理工具尚未选定。页面开发只修改 `frontend/**`；新增依赖需同时提交锁文件变更。
+
 ## 2. 如何并行开发
 
 | 工作方向 | 首先使用 | 实现约束 |
@@ -153,6 +166,6 @@ compose.yaml        自托管入口
 
 ## 6. 自动化与公开发布工程
 
-静态契约校验脚本位于 `scripts/contracts/`，锁文件已提交；GitHub Actions 在 push 和 pull_request 时运行 OpenAPI lint、Schema 正反例、MCP 与设备样例交叉校验、依赖审计、Flyway 真库迁移校验（首次与重复执行幂等）、schema 断言，以及 Java/Maven 后端构建、单元测试和真库集成测试。前端构建、秘密扫描与 MCP/OAuth 互操作原型仍待实现。
+静态契约校验脚本位于 `scripts/contracts/`，锁文件已提交；GitHub Actions 在 push 和 pull_request 时运行 OpenAPI lint、Schema 正反例、MCP 与设备样例交叉校验、依赖审计、Flyway 真库迁移校验（首次与重复执行幂等）、schema 断言、Java/Maven 后端构建/单元测试/真库集成测试，以及前端 build/test/lint。前端页面、秘密扫描与 MCP/OAuth 互操作原型仍待实现。
 
 框架与构建版本已固定；MCP 双协议和 OAuth 最小互操作原型仍须在正式接入前完成。设备客户端可独立仓库维护，但发布时必须固定契约 SHA，并以[客户端矩阵](CLIENT.md)记录实际测试结果。公开运营所需的增量契约先评审再编码。尚未决定许可证，不默认套用任何开源许可证。
