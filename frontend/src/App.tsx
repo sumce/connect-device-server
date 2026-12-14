@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
 import { ApiError, mockApi, validPassword, validRecoveryCode, validUsername } from './accountApi'
 import type { AccountApi, Config, User } from './accountApi'
+import { DeviceList, DeviceDetailRoute } from './DevicePages'
 
 type Mode = 'login' | 'register' | 'recover'
 type Startup = { config: Config; user: User | null }
@@ -186,8 +187,11 @@ function Dashboard({ user, api, onLogout }: { user: User; api: AccountApi; onLog
       <p role="status">{busy ? '正在退出登录。' : ''}</p>
       <h2>当前账号</h2>
       <dl><dt>用户名</dt><dd>{user.username}</dd><dt>账号 ID</dt><dd>{user.id}</dd><dt>创建时间</dt><dd><time dateTime={user.createdAt}>{user.createdAt}</time></dd></dl>
-      <h2>设备</h2>
-      <p>设备列表尚未实现，后续可在此管理已配对设备。</p>
+      <Routes>
+        <Route index element={<DeviceList api={api} onSessionLost={onLogout} />} />
+        <Route path="devices/:id" element={<DeviceDetailRoute api={api} onSessionLost={onLogout} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </section>
   </>
 }
@@ -224,11 +228,10 @@ function AccountRoutes({ api }: { api: AccountApi }) {
 
   return <main className="app-shell">
     <Routes>
-      <Route path="/" element={user ? <Dashboard user={user} api={api} onLogout={() => setUser(null)} /> : <Navigate to="/login" replace />} />
+      <Route path="/*" element={user ? <Dashboard user={user} api={api} onLogout={() => setUser(null)} /> : <Navigate to="/login" replace />} />
       <Route path="/login" element={accountPage('login')} />
       <Route path="/register" element={accountPage('register')} />
       <Route path="/recover" element={accountPage('recover')} />
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   </main>
 }
