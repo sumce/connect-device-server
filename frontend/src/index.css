@@ -61,3 +61,16 @@ dd { margin: .25rem 0 1rem; overflow-wrap: anywhere; }
     --muted: #cbd5e1; --error: #fda4af;
   }
 }
+
+.device-section { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1.5rem; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem; }
+.device-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .75rem; }
+.device-list li, .pairing-panel { border: 1px solid var(--border); border-radius: .5rem; padding: 1rem; min-width: 0; }
+.device-list h3 { margin: 0; font-size: 1.1rem; }
+.device-list p { margin: .5rem 0 0; }
+.pairing-panel { margin-top: 1.25rem; }
+.pairing-panel h3 { margin-top: 0; }
+.pairing-panel input { margin-bottom: .5rem; }
+.danger-button { color: var(--error); border-color: var(--error); margin-top: .75rem; }
+dialog { width: min(30rem, calc(100% - 2rem)); border: 1px solid var(--border); border-radius: .5rem; color: inherit; background: var(--surface); padding: 1.25rem; }
+dialog::backdrop { background: rgb(0 0 0 / .55); }
