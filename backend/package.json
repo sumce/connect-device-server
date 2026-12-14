@@ -6,8 +6,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "build:test": "tsc -p tsconfig.test.json",
-    "test": "npm run build:test && node --test dist-test/test/unit",
-    "test:integration": "npm run build:test && node --test dist-test/test/integration",
+    "test": "npm run build:test && node --test dist-test/test/unit/app.test.js dist-test/test/unit/config.test.js dist-test/test/unit/startup.test.js",
+    "test:integration": "npm run build:test && node --test dist-test/test/integration/readiness.test.js",
     "start": "node dist/server.js",
     "migrate": "node-pg-migrate up --migrations-dir migrations",
     "migrate:down": "node-pg-migrate down --migrations-dir migrations"
