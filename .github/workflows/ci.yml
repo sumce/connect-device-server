@@ -111,3 +111,26 @@ jobs:
         run: ./backend/mvnw -B -ntp -f backend/pom.xml flyway:migrate
       - name: Assert schema and cascade
         run: ./backend/mvnw -B -ntp -f backend/pom.xml -Dtest=SchemaAssertionTest test
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: Verify toolchain
+        run: |
+          node --version
+          npm --version
+          node -e "require('node:assert/strict').equal(process.version, 'v24.24.0')"
+          node -e "require('node:assert/strict').equal(process.argv[1], '11.21.3')" "$(npm --version)"
+      - name: Install dependencies (locked)
+        run: npm ci --ignore-scripts --no-fund
+      - name: Build frontend
+        run: npm --workspace @connect-device-server/frontend run build
+      - name: Frontend tests
+        run: npm --workspace @connect-device-server/frontend test
+      - name: Lint frontend
+        run: npm --workspace @connect-device-server/frontend run lint
