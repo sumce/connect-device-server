@@ -8,12 +8,12 @@
 | --- | --- | --- |
 | 管理界面 | 已确认 | React。TypeScript、Vite、组件库和状态管理工具另选 |
 | 运行环境 | 已确认 | Docker Compose。部署者应能在同一台主机上启动所有必要依赖 |
-| 后端 | 方向已决定，ADR 待批准 | Node.js 24.24.0 LTS、TypeScript 5.9.3、Express 5.3.0、官方 MCP TypeScript SDK v2、npm。OAuth 组件适配、双协议及容量需验证 |
-| 数据 | ADR 待批准 | PostgreSQL 17.12、pg 连接池、node-pg-migrate；显式 SQL 与事务约束，保留关系和审计语义 |
+| 后端 | 已确认 | Node.js 24.24.0 LTS、TypeScript 5.9.3、Express 5.3.0、官方 MCP TypeScript SDK v2、npm。OAuth 组件适配、双协议及容量需验证 |
+| 数据 | 已确认 | PostgreSQL 17.12、pg 连接池、node-pg-migrate；显式 SQL 与事务约束，保留关系和审计语义 |
 | 设备通道 | 提案 | 每台电脑主动建立一条 WSS 连接，服务端根据设备 ID 路由请求 |
 | 拓扑 | 提案 | 单实例模块化单体。第一版无需外部消息队列或 Redis，后续按容量测试决定 |
 
-维护者已决定 Node/TS 方向；版本、OAuth 组件及数据工具的唯一推荐见 [ADR-001](adr/0001-stack.md)。本记录仍待维护者批准，#2、#3、#4 在批准并关闭 #1 前不得开工。
+维护者已批准 [ADR-001](adr/0001-stack.md)（PR #5，2026-12-14）；选型、版本及未验证项以 ADR 为准。
 
 ## 请求如何到达一台电脑
 

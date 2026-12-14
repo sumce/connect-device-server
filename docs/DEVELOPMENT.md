@@ -92,7 +92,7 @@ node "$HOME\connect-check\check.cjs"
 
 ## 4. 仓库组织建议
 
-当前根目录有 README、安全说明和 `docs/`。维护者已指定 Node/TS；以下为 [ADR-001](adr/0001-stack.md) 待批准的目标布局，#2 才建立工程。
+当前根目录有 README、安全说明、`docs/` 与已建立的 npm 工作区（#2）。以下为 [ADR-001](adr/0001-stack.md) 已批准的目标布局。
 
 ```text
 backend/            TypeScript / Express，src/ 按账号、设备、授权、网关、MCP、审计划分模块

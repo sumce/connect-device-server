@@ -26,12 +26,12 @@
 | Adapter 方法集 | `grep memory_adapter.js` | 7 个方法与上表完全一致 |
 | **新 refresh token 的 scope** | 读 `actions/grants/refresh_token.js` | 行 127 access token 用请求 scope；**行 156 `scope: refreshToken.scope` 沿用旧 scope** |
 | `/session/end` 路由 | `grep lib/**/*.js` | `helpers/defaults.js:3170 end_session: '/session/end'` |
+| `/session/end/confirm` 路由 | `grep -r 'end/confirm' lib` | 9.16.1 产物中无匹配；默认路由只有 `/session/end` |
 
 ## 未复核
 
 - PostgreSQL 事务与 Provider 的并发/回滚/提交失败行为。
 - S256 下省略 `redirect_uri` 的实际行为。
-- `/session/end/confirm` 是否受 `rpInitiatedLogout` 开关保护（未在该字符串处找到判定）。
 - 真实 ChatGPT 工作区的授权与刷新联调。
 
 ## 对 #10 与 #3 的实现约束
@@ -44,4 +44,3 @@
 | scope | `grants` 表存 `current_scope` 与绝对 `expires_at`；刷新时原子收窄，禁止扩张 |
 | 路由 | 关闭 userinfo / rpInitiatedLogout / PAR / devInteractions；自有 discovery 文档，不透传 SDK 默认响应 |
 | 同意 | 用 `interactions.url` 接入项目自己的 React 同意流程，不用 SDK 开发页面 |
-
