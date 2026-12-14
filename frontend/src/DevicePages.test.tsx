@@ -4,6 +4,19 @@ import App from './App'
 import { ApiError, createAccountApi, createMockApi, createMockTransport } from './accountApi'
 import type { AccountApi } from './accountApi'
 
+// jsdom does not implement the native dialog methods. Keep the real modal
+// in production; model its open state only in this test environment.
+if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value(this: HTMLDialogElement) { this.setAttribute('open', '') },
+  })
+  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
+    configurable: true,
+    value(this: HTMLDialogElement) { this.removeAttribute('open') },
+  })
+}
+
 const credentials = { username: 'demo_user', password: 'Demo only 8675309!' }
 const id = '10000000-0000-4000-8000-000000000001'
 const problem = (code: string) => new ApiError({ code, message: '测试请求失败', requestId: 'test-request' })
