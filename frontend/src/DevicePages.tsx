@@ -239,7 +239,6 @@ function DeviceDetail({ api, id, onSessionLost }: { api: AccountApi; id: string;
   useEffect(() => {
     mounted.current = true
     let current = true
-    setError('')
     api.getDevice(id).then((result) => {
       if (!current) return
       setDevice(result)
@@ -308,7 +307,7 @@ function DeviceDetail({ api, id, onSessionLost }: { api: AccountApi; id: string;
     {error && <ErrorSummary message={error} />}
     {sessionLost && <button onClick={onSessionLost}>重新登录</button>}
     {!device && !error && <p role="status">正在加载设备详情…</p>}
-    {!device && error && !sessionLost && <button onClick={() => setAttempt((value) => value + 1)}>重试设备详情</button>}
+    {!device && error && !sessionLost && <button onClick={() => { setError(''); setAttempt((value) => value + 1) }}>重试设备详情</button>}
     {device && <>
       <dl>
         <dt>设备名称</dt><dd>{device.name}</dd>
