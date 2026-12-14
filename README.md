@@ -55,7 +55,7 @@ cd connect-device-server
 
 ## 如何本地校验
 
-使用 `.node-version` 固定的 Node.js 24.24.0（随附 npm 11.21.3），在仓库根目录的 Bash（Windows 可使用 WSL）执行与 CI 相同的命令。首次安装需要联网；当前仅有工程骨架，尚无应用构建或业务单测。
+使用 `.node-version` 固定的 Node.js 24.24.0（随附 npm 11.21.3），在仓库根目录的 Bash（Windows 可使用 WSL）执行与 CI 相同的命令。首次安装需要联网；当前已有契约校验、数据库迁移与后端基线（#4）的构建和测试，业务路由尚未实现。
 
 ```sh
 node --version
@@ -67,10 +67,30 @@ npm run check:syntax
 npm run validate:contracts
 npx --yes @redocly/cli@2.91.0 lint docs/contracts/openapi.yaml --extends minimal
 npm run test:contracts:negative
+npm run build
+npm test
 npm audit --audit-level=high
 ```
 
 契约校验应精确输出 `OK 12 valid, 7 invalid, 4 tools`；OpenAPI lint 应退出 0；负向验证在系统临时目录复制契约，故意删除一条正例的必填字段，断言校验进程非零退出并清理副本，不修改仓库样例。根锁文件 `package-lock.json` 已随仓库提交，本节与 CI 均使用 `npm ci`；修改依赖时必须同时提交锁文件变更，否则 CI 会失败。
+
+### 后端基线启动
+
+当前后端只提供配置校验、统一 `Problem` 错误体、同源写操作校验、安全响应头与 `/health/ready`，尚无账号、设备、MCP 或 OAuth 路由。启动需要可访问的 PostgreSQL 与三个密钥文件（`DB_PASSWORD_FILE`、`OAUTH_CLIENT_SECRET_FILE`、`PAIRING_HMAC_KEY_FILE`）；完整变量、默认值和真库集成测试见[开发手册](docs/DEVELOPMENT.md)。示例：
+
+```sh
+export PUBLIC_URL=http://localhost:3000
+export DB_HOST=localhost
+export DB_USER=connect
+export DB_PASSWORD_FILE=/absolute/path/to/db_password
+export OAUTH_CLIENT_SECRET_FILE=/absolute/path/to/oauth_client_secret
+export PAIRING_HMAC_KEY_FILE=/absolute/path/to/pairing_hmac_key
+npm run build
+npm start
+curl -i http://localhost:3000/health/ready
+```
+
+服务监听 3000 端口；配置缺失或非法时拒绝启动并输出原因。`/health/ready` 只接受回环或私网来源；配置 `TRUST_PROXY_HOPS` 后，经可信代理转发的公网客户端返回 403，公网入口仍须由反向代理拒绝该路径。迁移使用单独的 `DATABASE_URL`，应用连接从 `DB_*` 与密钥文件读取。
 
 ## 官方托管与自托管
 

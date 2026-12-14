@@ -17,7 +17,11 @@
     "validate:contracts": "node scripts/contracts/check.mjs",
     "test:contracts:negative": "node scripts/contracts/negative.mjs",
     "migrate": "npm --workspace @connect-device-server/backend run migrate",
-    "assert:schema": "node backend/scripts/assert-schema.mjs"
+    "assert:schema": "node backend/scripts/assert-schema.mjs",
+    "build": "npm --workspace @connect-device-server/backend run build",
+    "test": "npm --workspace @connect-device-server/backend run test",
+    "test:integration": "npm --workspace @connect-device-server/backend run test:integration",
+    "start": "npm --workspace @connect-device-server/backend run start"
   },
   "devDependencies": {
     "ajv": "8.20.0",

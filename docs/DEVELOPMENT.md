@@ -2,7 +2,7 @@
 
 [首页](../README.md) · [范围](PRODUCT.md) · [架构](ARCHITECTURE.md) · [契约](contracts/README.md) · [验收](TESTING.md)
 
-当前可开展接口评审、前端模拟、设备协议编解码与样例验证。仓库尚未提供应用构建文件或可启动服务。以下校验使用 Node.js 作为文档工具，不限定后端语言。
+当前已有契约校验、数据库迁移和后端基线（#4：配置加载、统一错误体、同源校验、安全响应头与就绪探针）；账号、设备、MCP 与 OAuth 路由仍待实现，也尚无 Compose 项目。以下命令均在仓库根目录执行。
 
 ## 1. 首次检出与检查
 
@@ -69,6 +69,28 @@ node "$HOME\connect-check\check.cjs"
 
 本版预期输出为 `OK 12 valid, 7 invalid, 4 tools`。验证器逐帧检查格式，并将成功调用中的设备参数、设备结果与 MCP 输出逐个对照。消息时序、身份与超时仍需[集成测试](TESTING.md)。
 
+### 后端基线构建、测试与启动
+
+后端位于 `backend/`（TypeScript / Express）。构建与单元测试不需要数据库：
+
+```sh
+npm run build
+npm test
+```
+
+真库集成测试需要可连接的 PostgreSQL，默认使用 `127.0.0.1:5432` 上的 `connect/connect/connect`，可用 `TEST_DB_HOST`、`TEST_DB_PORT`、`TEST_DB_NAME`、`TEST_DB_USER`、`TEST_DB_PASSWORD` 覆盖。测试覆盖数据库中断后的 503 与恢复后的 200：
+
+```sh
+npm run test:integration
+```
+
+启动要求以下环境变量：
+
+- 必填：`PUBLIC_URL`（公网必须为 HTTPS 源；`localhost` 允许 HTTP；不得含路径、查询或片段）、`DB_PASSWORD_FILE`、`OAUTH_CLIENT_SECRET_FILE`、`PAIRING_HMAC_KEY_FILE`。密钥文件内容不得为空，也不得提交到仓库。
+- 默认值：`REGISTRATION=first`、`TRUST_PROXY_HOPS=0`、`AUDIT_RETENTION_DAYS=30`、`DB_HOST=db`、`DB_PORT=5432`、`DB_NAME=connect`、`DB_USER=connect_app`、`DB_POOL_MAX=10`。
+
+配置在启动时校验，缺失或非法会以非零状态退出并输出可读原因。迁移使用 `DATABASE_URL`，应用连接使用 `DB_*` 与密钥文件；执行 `npm run migrate` 后再 `npm run build && npm start`。服务监听 3000 端口，就绪检查为 `GET /health/ready`。`/health/ready` 只接受回环或私网来源；配置 `TRUST_PROXY_HOPS` 后，经可信代理转发的公网客户端返回 403，公网入口仍须由反向代理拒绝该路径。浏览器写请求除文档列出的协议端点外必须带匹配 `PUBLIC_URL` 的 `Origin` 与 `X-Connect-Device: 1`。
+
 ## 2. 如何并行开发
 
 | 工作方向 | 首先使用 | 实现约束 |
@@ -107,7 +129,7 @@ docs/contracts/     冻结接口格式、协议说明和跨端样例
 compose.yaml        自托管入口
 ```
 
-桌面客户端可独立维护，并固定引用服务端仓库的契约提交。#2 固定 Node 与 npm 版本、直接依赖精确版本及根 package-lock.json，使用 npm ci、tsc、node:test 与 Vite（前端具体版本另评审）。框架升级必须重新跑授权和协议互操作测试。ADR 的验证命令是未来 CI 约定，当前未提供对应脚本。
+桌面客户端可独立维护，并固定引用服务端仓库的契约提交。#2 固定 Node 与 npm 版本、直接依赖精确版本及根 package-lock.json，使用 npm ci、tsc、node:test 与 Vite（前端具体版本另评审）。框架升级必须重新跑授权和协议互操作测试。契约、迁移与后端基线的验证命令已由 CI 执行；MCP/OAuth 互操作仍为 UNVERIFIED。
 
 ## 5. 提交变更
 
@@ -120,6 +142,6 @@ compose.yaml        自托管入口
 
 ## 6. 自动化与公开发布工程
 
-将本页静态契约校验脚本迁入版本控制（建议 scripts/validate-contracts.cjs），提交包管理锁文件；GitHub Actions 在 push 和 pull_request 时运行 OpenAPI lint、Schema 正反例、MCP 与设备样例交叉校验及本地链接检查。后端与前端工程创建后分别增加构建、测试、依赖扫描及秘密扫描。当前尚未添加工作流或执行 CI。
+静态契约校验脚本位于 `scripts/contracts/`，锁文件已提交；GitHub Actions 在 push 和 pull_request 时运行 OpenAPI lint、Schema 正反例、MCP 与设备样例交叉校验、依赖审计、真库迁移校验，以及后端构建、单元测试和真库集成测试。前端构建、秘密扫描与 MCP/OAuth 互操作原型仍待实现。
 
 先锁定框架及 SDK 版本并完成 MCP 双协议和 OAuth 最小互操作原型，再进行正式工程开发。设备客户端可独立仓库维护，但发布时必须固定契约 SHA，并以[客户端矩阵](CLIENT.md)记录实际测试结果。公开运营所需的增量契约先评审再编码。尚未决定许可证，不默认套用任何开源许可证。

@@ -21,11 +21,12 @@
 
 ## 建议的配置项
 
-这些名称尚未绑定实际程序。下表的安全配置是发布验收目标。真实值由部署者提供，不能提交到仓库。
+下表的安全配置是发布验收目标。`PUBLIC_URL`、`REGISTRATION`、`TRUST_PROXY_HOPS`、`AUDIT_RETENTION_DAYS`、`DB_*`、`OAUTH_CLIENT_SECRET_FILE` 与 `PAIRING_HMAC_KEY_FILE` 已由 #4 的配置加载校验，但其对应行为（注册、审计清理、OAuth 等）仍由后续业务单实现；`OAUTH_CLIENT_ID`、`OAUTH_REDIRECT_URI` 与 `FILE_SHARING_ENABLED` 待接入。真实值由部署者提供，不能提交到仓库。
 
 | 名称 | 示例或默认建议 | 约束 |
 | --- | --- | --- |
-| `PUBLIC_URL` | `https://connect.example.com` | 必填。仅包含 HTTPS 源，无路径、查询或片段 |
+| `PUBLIC_URL` | `https://connect.example.com` | 必填。公网仅包含 HTTPS 源（`localhost` 允许 HTTP），无路径、查询或片段 |
+| `TRUST_PROXY_HOPS` | `0` | 可信反向代理跳数，非负整数；仅在实际由代理覆盖转发头时调大，影响来源 IP 与就绪探针的公网/内网判定 |
 | `REGISTRATION` | `first` | `first` 仅首次注册，`open` 允许新用户，`closed` 关闭注册。首次启动先限制入口访问 |
 | `FILE_SHARING_ENABLED` | `false` | 关闭后不发布文件工具，不签发文件权限，拒绝旧令牌发起的文件调用 |
 | `OAUTH_CLIENT_ID` | 由维护者预注册 | 与 ChatGPT 配置一致 |
@@ -34,8 +35,8 @@
 | `PAIRING_HMAC_KEY_FILE` | `/run/secrets/pairing_hmac_key` | 配对码摘要专用随机密钥，独立保管。轮换时作废所有活动配对码 |
 | `DB_HOST`、`DB_PORT`、`DB_NAME`、`DB_USER` | `db`、`5432`、`connect`、`connect_app` | pg Pool 使用结构化配置；端口须为有效整数，数据库仅内部可见 |
 | `DB_PASSWORD_FILE` | `/run/secrets/db_password` | Node 应用从文件读取，不在 URL、命令行或日志中暴露密码；数据库容器使用独立初始化凭据 |
-| `DB_POOL_MAX` | `10` | ADR 初始连接池上限建议，正整数；待容量测试，不代表已实现配置 |
-| `AUDIT_RETENTION_DAYS` | `30` | 到期清理操作记录，备份另设保留期 |
+| `DB_POOL_MAX` | `10` | ADR 初始连接池上限建议，正整数；配置已加载，容量假设待压测 |
+| `AUDIT_RETENTION_DAYS` | `30` | 到期清理操作记录，备份另设保留期；配置已加载，清理任务待实现 |
 
 建议通过 [Compose secrets](https://docs.docker.com/compose/how-tos/use-secrets/) 按服务挂载密钥文件，并验证非特权运行用户可读。数据库配置 pg_isready 健康检查；Compose 等待 db healthy 后运行一次性 migrate 服务，迁移成功（service_completed_successfully）才启动非特权 app。迁移账号与应用账号分离，迁移失败时应用不得就绪。应用就绪探针还须实际执行数据库查询。初始应用/数据库内存上限建议各 512 MiB（UNVERIFIED），镜像大小及启动耗时未测，测量方法见 ADR。参见 [Docker 的启动顺序说明](https://docs.docker.com/compose/how-tos/startup-order/)。
 
